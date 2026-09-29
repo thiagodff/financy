@@ -1,0 +1,24 @@
+# Dependências
+node_modules/
+
+# Builds e caches (backend TypeScript e frontend Vite)
+dist/
+build/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Variáveis de ambiente locais; exemplos podem ser versionados
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs
+*.log
+
+# Arquivos locais do sistema e editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
