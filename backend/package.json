@@ -24,15 +24,31 @@
   "contributors": [],
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "compile": "tsc",
-    "start": "npm run compile && node ./dist/index.js"
+    "prisma:generate": "prisma generate --config prisma7.config.ts",
+    "compile": "npm run prisma:generate && tsc",
+    "start": "npm run compile && node --import tsx ./dist/src/index.js"
   },
   "dependencies": {
-    "@apollo/server": "^5.5.0",
-    "graphql": "^16.13.2"
+    "@apollo/server": "^5.5.2",
+    "@as-integrations/express5": "^1.1.2",
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "7.10.1",
+    "bcryptjs": "^3.0.3",
+    "class-validator": "^0.15.1",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "graphql": "^16.15.0",
+    "jsonwebtoken": "^9.0.3",
+    "reflect-metadata": "^0.2.2",
+    "type-graphql": "^2.0.0-rc.3"
   },
   "devDependencies": {
-    "@types/node": "^25.6.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/express": "5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^25.9.9",
+    "prisma": "7.10.1",
     "tsx": "^4.23.1",
     "typescript": "^6.0.3"
   }
