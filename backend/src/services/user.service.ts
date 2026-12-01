@@ -1,34 +1,43 @@
 import { prisma } from "../../prisma/prisma";
-import type { UpdateUserInput } from "../dtos/input/user.input";
-import { Prisma } from "../generated/prisma/client";
+import type { CreateUserInput, UpdateUserInput } from "../dtos/input/user.input";
 import { hashPassword } from "../utils/hash";
 
 export class UserService {
-  async updateUser(id: string, data: UpdateUserInput) {
-    const name = data.name ?? undefined
-    const email = data.email ?? undefined
-    const password = data.password == null ? undefined : await hashPassword(data.password)
+  async createUser(data: CreateUserInput) {
+    await this.ensureEmailAvailable(data.email)
+    const password = await hashPassword(data.password)
 
-    if (name === undefined && email === undefined && password === undefined) {
+    return prisma.user.create({
+      data: {
+        name: data.name,
+        email: data.email,
+        password
+      }
+    })
+  }
+
+  async updateUser(id: string, data: UpdateUserInput) {
+    const user = await this.findUser(id)
+    const { name, email, password } = data
+
+    if (name == null && email == null && password == null) {
       throw new Error("Provide a name, email or password to update")
     }
 
-    try {
-      return await prisma.user.update({
-        where: { id },
-        data: { name, email, password },
-      })
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        if (error.code === 'P2002') {
-          throw new Error("User already exists")
-        }
-        if (error.code === 'P2025') {
-          throw new Error("User not found")
-        }
-      }
-      throw error
+    if (email != null && email !== user.email) {
+      await this.ensureEmailAvailable(email)
     }
+
+    const hashedPassword = password == null ? undefined : await hashPassword(password)
+
+    return prisma.user.update({
+      where: { id: user.id },
+      data: {
+        name: name ?? undefined,
+        email: email ?? undefined,
+        password: hashedPassword
+      }
+    })
   }
 
   async findUser(id: string) {
@@ -43,5 +52,13 @@ export class UserService {
     }
 
     return user
+  }
+
+  private async ensureEmailAvailable(email: string) {
+    const user = await prisma.user.findUnique({ where: { email } })
+
+    if (user) {
+      throw new Error("User already exists")
+    }
   }
 }

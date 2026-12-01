@@ -1,11 +1,13 @@
-import { LoginInput, RegisterInput } from "../dtos/input/auth.input";
+import type { LoginInput, RegisterInput } from "../dtos/input/auth.input";
 import { prisma } from "../../prisma/prisma";
-import { Prisma } from "../generated/prisma/client";
-import { UserModel } from "../models/user.model";
-import { comparePassword, hashPassword } from "../utils/hash";
+import type { UserModel } from "../models/user.model";
+import { comparePassword } from "../utils/hash";
 import { generateToken } from "../utils/jwt";
+import { UserService } from "./user.service";
 
 export class AuthService {
+  private userService = new UserService()
+
   async login(data: LoginInput) {
     const user = await prisma.user.findUnique({
       where: {
@@ -13,7 +15,12 @@ export class AuthService {
       }
     })
 
-    if (!user || !await comparePassword(data.password, user.password)) {
+    if (!user) {
+      throw new Error("Invalid email or password")
+    }
+
+    const passwordMatches = await comparePassword(data.password, user.password)
+    if (!passwordMatches) {
       throw new Error("Invalid email or password")
     }
 
@@ -21,24 +28,8 @@ export class AuthService {
   }
 
   async register(data: RegisterInput) {
-    const password = await hashPassword(data.password)
-
-    try {
-      const user = await prisma.user.create({
-        data: {
-          name: data.name,
-          email: data.email,
-          password,
-        }
-      })
-
-      return this.generateTokens(user)
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new Error("User already exists")
-      }
-      throw error
-    }
+    const user = await this.userService.createUser(data)
+    return this.generateTokens(user)
   }
 
   private generateTokens(user: UserModel) {
