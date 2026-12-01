@@ -4,6 +4,7 @@ import express from "express"
 import { ApolloServer } from "@apollo/server"
 import { buildSchema } from "type-graphql"
 import { expressMiddleware } from "@as-integrations/express5"
+import { buildContext, type GraphqlContext } from "./graphql/context"
 import { AuthResolver } from "./resolvers/auth.resolver"
 import { UserResolver } from "./resolvers/user.resolver"
 
@@ -12,11 +13,11 @@ async function bootstrap() {
 
   const schema = await buildSchema({
     resolvers: [AuthResolver, UserResolver],
-    validate: false,
+    validate: { validationError: { target: false, value: false } },
     emitSchemaFile: './schema.graphql'
   })
 
-  const server = new ApolloServer({
+  const server = new ApolloServer<GraphqlContext>({
     schema
   })
 
@@ -25,7 +26,7 @@ async function bootstrap() {
   app.use(
     '/graphql',
     express.json(),
-    expressMiddleware(server)
+    expressMiddleware(server, { context: buildContext })
   )
 
   app.listen({

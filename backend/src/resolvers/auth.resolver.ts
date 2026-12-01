@@ -1,12 +1,18 @@
 import { Arg, Mutation, Resolver } from "type-graphql";
-import { RegisterInput } from "../dtos/input/auth.input";
-import { RegisterOutput } from "../dtos/output/auth.output";
+import { LoginInput, RegisterInput } from "../dtos/input/auth.input";
+import { LoginOutput, RegisterOutput } from "../dtos/output/auth.output";
 import { AuthService } from "../services/auth.service";
 
 @Resolver(() => RegisterOutput)
 export class AuthResolver {
   private authService = new AuthService()
-  // constructor(private readonly authService: AuthService) { }
+
+  @Mutation(() => LoginOutput)
+  async login(
+    @Arg('data', () => LoginInput) data: LoginInput
+  ): Promise<LoginOutput> {
+    return this.authService.login(data)
+  }
 
   @Mutation(() => RegisterOutput)
   async register(

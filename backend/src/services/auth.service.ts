@@ -1,48 +1,52 @@
-import { RegisterInput } from "../dtos/input/auth.input";
+import { LoginInput, RegisterInput } from "../dtos/input/auth.input";
 import { prisma } from "../../prisma/prisma";
-import { hashPassword } from "../utils/hash";
-import { generateToken } from "../utils/jwt";
+import { Prisma } from "../generated/prisma/client";
 import { UserModel } from "../models/user.model";
+import { comparePassword, hashPassword } from "../utils/hash";
+import { generateToken } from "../utils/jwt";
 
 export class AuthService {
-  async register(data: RegisterInput) {
-    const existingUser = await prisma.user.findUnique({
+  async login(data: LoginInput) {
+    const user = await prisma.user.findUnique({
       where: {
         email: data.email
       }
     })
 
-    if (existingUser) {
-      throw new Error("User already exists")
+    if (!user || !await comparePassword(data.password, user.password)) {
+      throw new Error("Invalid email or password")
     }
-
-    const hashedPassword = await hashPassword(data.password)
-
-    const user = await prisma.user.create({
-      data: {
-        name: data.name,
-        email: data.email,
-        password: hashedPassword,
-      }
-    })
 
     return this.generateTokens(user)
   }
 
-  generateTokens(user: UserModel) {
-    const token = generateToken({
-      id: user.id,
-      email: user.email
-    }, '15m')
+  async register(data: RegisterInput) {
+    const password = await hashPassword(data.password)
 
-    const refreshToken = generateToken({
-      id: user.id,
-      email: user.email
-    }, '1d')
+    try {
+      const user = await prisma.user.create({
+        data: {
+          name: data.name,
+          email: data.email,
+          password,
+        }
+      })
+
+      return this.generateTokens(user)
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new Error("User already exists")
+      }
+      throw error
+    }
+  }
+
+  private generateTokens(user: UserModel) {
+    const payload = { id: user.id, email: user.email }
 
     return {
-      token,
-      refreshToken,
+      token: generateToken(payload, 'access'),
+      refreshToken: generateToken(payload, 'refresh'),
       user
     }
   }
