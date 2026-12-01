@@ -6,13 +6,14 @@ import { buildSchema } from "type-graphql"
 import { expressMiddleware } from "@as-integrations/express5"
 import { buildContext, type GraphqlContext } from "./graphql/context"
 import { AuthResolver } from "./resolvers/auth.resolver"
+import { CategoryResolver } from "./resolvers/category.resolver"
 import { UserResolver } from "./resolvers/user.resolver"
 
 async function bootstrap() {
   const app = express()
 
   const schema = await buildSchema({
-    resolvers: [AuthResolver, UserResolver],
+    resolvers: [AuthResolver, UserResolver, CategoryResolver],
     validate: { validationError: { target: false, value: false } },
     emitSchemaFile: './schema.graphql'
   })
