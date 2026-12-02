@@ -1,15 +1,32 @@
-import { GraphQLError } from "graphql"
 import { prisma } from "../../prisma/prisma"
-import type { CreateCategoryInput, UpdateCategoryInput } from "../dtos/input/category.input"
-import { Prisma } from "../generated/prisma/client"
+import { CreateCategoryInput, UpdateCategoryInput } from "../dtos/input/category.input"
 
 export class CategoryService {
   async createCategory(data: CreateCategoryInput, userId: string) {
-    const { title, description, icon, color } = data
-
     return prisma.category.create({
-      data: { title, description, icon, color, userId },
+      data: {
+        title: data.title,
+        description: data.description,
+        icon: data.icon,
+        color: data.color,
+        userId,
+      },
     })
+  }
+
+  async findCategoryById(id: string, userId: string) {
+    const category = await prisma.category.findFirst({
+      where: {
+        id,
+        userId,
+      },
+    })
+
+    if (!category) {
+      throw new Error("Category not found")
+    }
+
+    return category
   }
 
   async getCategories(userId: string) {
@@ -20,36 +37,48 @@ export class CategoryService {
   }
 
   async updateCategory(id: string, data: UpdateCategoryInput, userId: string) {
-    const { description } = data
-    const title = data.title ?? undefined
-    const icon = data.icon ?? undefined
-    const color = data.color ?? undefined
+    const category = await prisma.category.findFirst({
+      where: {
+        id,
+        userId,
+      },
+    })
 
-    if (title === undefined && description === undefined && icon === undefined && color === undefined) {
-      throw new GraphQLError('Provide at least one category field to update', {
-        extensions: { code: 'BAD_USER_INPUT' },
-      })
+    if (!category) {
+      throw new Error("Category not found")
     }
 
-    return this.requireCategory(prisma.category.update({
-      where: { id, userId },
-      data: { title, description, icon, color },
-    }))
+    return prisma.category.update({
+      where: {
+        id: category.id,
+      },
+      data: {
+        title: data.title,
+        description: data.description,
+        icon: data.icon,
+        color: data.color,
+      },
+    })
   }
 
   async deleteCategory(id: string, userId: string): Promise<boolean> {
-    await this.requireCategory(prisma.category.delete({ where: { id, userId } }))
-    return true
-  }
+    const category = await prisma.category.findFirst({
+      where: {
+        id,
+        userId,
+      },
+    })
 
-  private async requireCategory<T>(operation: Promise<T>): Promise<T> {
-    try {
-      return await operation
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-        throw new GraphQLError('Category not found', { extensions: { code: 'NOT_FOUND' } })
-      }
-      throw error
+    if (!category) {
+      throw new Error("Category not found")
     }
+
+    await prisma.category.delete({
+      where: {
+        id: category.id,
+      },
+    })
+
+    return true
   }
 }
