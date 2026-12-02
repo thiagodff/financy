@@ -1,14 +1,11 @@
-import { IsEmail, Matches } from "class-validator"
-import { Field, InputType } from "type-graphql"
+import { Field, InputType } from "type-graphql";
 
 @InputType()
 export class CreateUserInput {
   @Field(() => String)
-  @Matches(/\S/u, { message: 'name must contain a non-whitespace character' })
   name!: string
 
   @Field(() => String)
-  @IsEmail()
   email!: string
 
   @Field(() => String)
@@ -18,13 +15,11 @@ export class CreateUserInput {
 @InputType()
 export class UpdateUserInput {
   @Field(() => String, { nullable: true })
-  @Matches(/\S/u, { message: 'name must contain a non-whitespace character' })
-  name?: string | null
+  name?: string
 
   @Field(() => String, { nullable: true })
-  @IsEmail()
-  email?: string | null
+  email?: string
 
   @Field(() => String, { nullable: true })
-  password?: string | null
+  password?: string
 }

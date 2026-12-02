@@ -1,6 +1,7 @@
-import { Arg, Mutation, Query, Resolver, UseMiddleware } from "type-graphql";
+import { Arg, Ctx, Mutation, Query, Resolver, UseMiddleware } from "type-graphql";
 import { CreateUserInput, UpdateUserInput } from "../dtos/input/user.input";
 import { User } from "../generated/prisma/client";
+import { GraphqlContext } from "../graphql/context";
 import { GqlUser } from "../graphql/decorators/user.decorator";
 import { isAuth } from "../middlewares/auth.middleware";
 import { UserModel } from "../models/user.model";
@@ -26,10 +27,27 @@ export class UserResolver {
     return this.userService.updateUser(user.id, data)
   }
 
+  @Mutation(() => Boolean)
+  async deleteUser(
+    @Arg('id', () => String) id: string,
+    @Ctx() ctx: GraphqlContext
+  ): Promise<boolean> {
+    if (ctx.user === id) {
+      throw new Error('You cannot delete your own account')
+    }
+
+    return this.userService.deleteUser(id)
+  }
+
   @Query(() => UserModel)
   async getUser(
     @Arg('id', () => String) id: string
   ): Promise<UserModel> {
     return this.userService.findUser(id)
+  }
+
+  @Query(() => [UserModel])
+  async getUsers(): Promise<UserModel[]> {
+    return this.userService.listUsers()
   }
 }
