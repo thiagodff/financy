@@ -17,6 +17,9 @@ export class CreateTransactionInput {
 
   @Field(() => String, { nullable: true })
   categoryId?: string
+
+  @Field(() => String, { nullable: true })
+  idempotencyKey?: string
 }
 
 @InputType()

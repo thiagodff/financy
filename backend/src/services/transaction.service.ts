@@ -12,20 +12,65 @@ export class TransactionService {
       throw new Error("Amount must be greater than zero")
     }
 
-    if (data.categoryId) {
-      await this.ensureUserCategory(data.categoryId, userId)
-    }
+    const idempotencyKey = data.idempotencyKey?.trim() || undefined
 
-    return prisma.transaction.create({
-      data: {
-        description: data.description,
-        type: data.type,
-        amount: data.amount,
-        date: data.date,
-        categoryId: data.categoryId,
-        userId,
-      },
-    })
+    try {
+      return await prisma.$transaction(async (tx) => {
+        if (idempotencyKey) {
+          const existing = await tx.transaction.findUnique({
+            where: {
+              userId_idempotencyKey: {
+                userId,
+                idempotencyKey,
+              },
+            },
+          })
+
+          if (existing) {
+            return existing
+          }
+        }
+
+        if (data.categoryId) {
+          await this.ensureUserCategory(tx, data.categoryId, userId)
+        }
+
+        return tx.transaction.create({
+          data: {
+            description: data.description,
+            type: data.type,
+            amount: data.amount,
+            date: data.date,
+            categoryId: data.categoryId,
+            idempotencyKey,
+            userId,
+          },
+        })
+      })
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002' && idempotencyKey) {
+          const existing = await prisma.transaction.findUnique({
+            where: {
+              userId_idempotencyKey: {
+                userId,
+                idempotencyKey,
+              },
+            },
+          })
+
+          if (existing) {
+            return existing
+          }
+        }
+
+        if (error.code === 'P2003') {
+          throw new Error("Category not found")
+        }
+      }
+
+      throw error
+    }
   }
 
   async findTransactionById(id: string, userId: string) {
@@ -83,56 +128,65 @@ export class TransactionService {
   }
 
   async updateTransaction(id: string, data: UpdateTransactionInput, userId: string) {
-    const transaction = await prisma.transaction.findFirst({
-      where: {
-        id,
-        userId,
-      },
-    })
-
-    if (!transaction) {
-      throw new Error("Transaction not found")
-    }
-
     if (data.amount !== undefined && data.amount <= 0) {
       throw new Error("Amount must be greater than zero")
     }
 
-    if (data.categoryId) {
-      await this.ensureUserCategory(data.categoryId, userId)
-    }
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const transaction = await tx.transaction.findFirst({
+          where: {
+            id,
+            userId,
+          },
+        })
 
-    return prisma.transaction.update({
-      where: {
-        id: transaction.id,
-      },
-      data: {
-        description: data.description,
-        type: data.type,
-        amount: data.amount,
-        date: data.date,
-        categoryId: data.categoryId,
-      },
-    })
+        if (!transaction) {
+          throw new Error("Transaction not found")
+        }
+
+        if (data.categoryId) {
+          await this.ensureUserCategory(tx, data.categoryId, userId)
+        }
+
+        return tx.transaction.update({
+          where: {
+            id: transaction.id,
+          },
+          data: {
+            description: data.description,
+            type: data.type,
+            amount: data.amount,
+            date: data.date,
+            categoryId: data.categoryId,
+          },
+        })
+      })
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2003') {
+          throw new Error("Category not found")
+        }
+        if (error.code === 'P2025') {
+          throw new Error("Transaction not found")
+        }
+      }
+
+      throw error
+    }
   }
 
   async deleteTransaction(id: string, userId: string): Promise<boolean> {
-    const transaction = await prisma.transaction.findFirst({
+    const { count } = await prisma.transaction.deleteMany({
       where: {
         id,
         userId,
       },
     })
 
-    if (!transaction) {
+    if (count === 0) {
       throw new Error("Transaction not found")
     }
-
-    await prisma.transaction.delete({
-      where: {
-        id: transaction.id,
-      },
-    })
 
     return true
   }
@@ -170,8 +224,12 @@ export class TransactionService {
     return result._sum.amount ?? 0
   }
 
-  private async ensureUserCategory(categoryId: string, userId: string) {
-    const category = await prisma.category.findFirst({
+  private async ensureUserCategory(
+    tx: Prisma.TransactionClient,
+    categoryId: string,
+    userId: string
+  ) {
+    const category = await tx.category.findFirst({
       where: {
         id: categoryId,
         userId,
