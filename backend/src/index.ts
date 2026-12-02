@@ -3,6 +3,7 @@ import 'reflect-metadata'
 import express from "express"
 import { ApolloServer } from "@apollo/server"
 import { buildSchema } from "type-graphql"
+import cors from "cors"
 import { expressMiddleware } from "@as-integrations/express5"
 import { buildContext, type GraphqlContext } from "./graphql/context"
 import { AuthResolver } from "./resolvers/auth.resolver"
@@ -14,15 +15,18 @@ async function bootstrap() {
 
   const schema = await buildSchema({
     resolvers: [AuthResolver, UserResolver, CategoryResolver],
-    validate: { validationError: { target: false, value: false } },
+    validate: false,
     emitSchemaFile: './schema.graphql'
   })
 
   const server = new ApolloServer<GraphqlContext>({
-    schema
+    schema,
+    introspection: true,
   })
 
   await server.start()
+
+  app.use(cors())
 
   app.use(
     '/graphql',
