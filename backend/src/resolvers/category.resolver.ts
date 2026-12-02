@@ -1,17 +1,20 @@
-import { Arg, FieldResolver, Mutation, Query, Resolver, Root, UseMiddleware } from "type-graphql"
+import { Arg, FieldResolver, Float, Int, Mutation, Query, Resolver, Root, UseMiddleware } from "type-graphql"
 import { CreateCategoryInput, UpdateCategoryInput } from "../dtos/input/category.input"
 import { User } from "../generated/prisma/client"
 import { GqlUser } from "../graphql/decorators/user.decorator"
 import { isAuth } from "../middlewares/auth.middleware"
 import { CategoryModel } from "../models/category.model"
+import { TransactionModel } from "../models/transaction.model"
 import { UserModel } from "../models/user.model"
 import { CategoryService } from "../services/category.service"
+import { TransactionService } from "../services/transaction.service"
 import { UserService } from "../services/user.service"
 
 @Resolver(() => CategoryModel)
 @UseMiddleware(isAuth)
 export class CategoryResolver {
   private categoryService = new CategoryService()
+  private transactionService = new TransactionService()
   private userService = new UserService()
 
   @Mutation(() => CategoryModel)
@@ -55,5 +58,20 @@ export class CategoryResolver {
   @FieldResolver(() => UserModel)
   async user(@Root() category: CategoryModel): Promise<UserModel> {
     return this.userService.findUser(category.userId)
+  }
+
+  @FieldResolver(() => [TransactionModel])
+  async transactions(@Root() category: CategoryModel): Promise<TransactionModel[]> {
+    return this.transactionService.listTransactionsByCategoryId(category.id, category.userId)
+  }
+
+  @FieldResolver(() => Int)
+  async transactionsCount(@Root() category: CategoryModel): Promise<number> {
+    return this.transactionService.countTransactionsByCategoryId(category.id, category.userId)
+  }
+
+  @FieldResolver(() => Float)
+  async totalAmount(@Root() category: CategoryModel): Promise<number> {
+    return this.transactionService.sumTransactionsByCategoryId(category.id, category.userId)
   }
 }
