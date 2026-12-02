@@ -11,21 +11,16 @@ export const GqlUser = () => {
       return null
     }
 
-    try {
-      const user = await prisma.user.findUnique({
-        where: {
-          id: context.user
-        }
-      })
-
-      if (!user) {
-        throw new Error("User not found")
+    const user = await prisma.user.findUnique({
+      where: {
+        id: context.user
       }
+    })
 
-      return user
-    } catch (error) {
-      console.log("Error to instance gqlUser", error)
-      return null
+    if (!user) {
+      throw new Error("Unauthorized")
     }
+
+    return user
   })
 }
