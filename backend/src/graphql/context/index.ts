@@ -1,19 +1,35 @@
-import type { ExpressContextFunctionArgument } from "@as-integrations/express5"
-import { verifyAccessToken } from "../../utils/jwt"
+import { ExpressContextFunctionArgument } from "@as-integrations/express5"
+import { verifyToken } from "../../utils/jwt"
 
 export type GraphqlContext = {
-  userId?: string
+  user: string | undefined
+  token: string | undefined
+  req: ExpressContextFunctionArgument['req']
+  res: ExpressContextFunctionArgument['res']
 }
 
-export async function buildContext({ req }: ExpressContextFunctionArgument): Promise<GraphqlContext> {
-  const token = req.headers.authorization?.match(/^Bearer +([^\s]+)$/i)?.[1]
-  if (!token) {
-    return {}
+export const buildContext = async ({
+  req,
+  res,
+}: ExpressContextFunctionArgument): Promise<GraphqlContext> => {
+  const authHeader = req.headers.authorization
+  let user: string | undefined
+  let token: string | undefined
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.split(' ')[1]
+    try {
+      const payload = verifyToken(token)
+      user = payload.id
+    } catch {
+      console.warn('Invalid token provided in Authorization header')
+    }
   }
 
-  try {
-    return { userId: verifyAccessToken(token).id }
-  } catch {
-    return {}
+  return {
+    user,
+    token,
+    req,
+    res
   }
 }

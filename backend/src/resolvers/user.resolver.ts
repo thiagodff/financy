@@ -1,6 +1,7 @@
 import { Arg, Mutation, Query, Resolver, UseMiddleware } from "type-graphql";
 import { CreateUserInput, UpdateUserInput } from "../dtos/input/user.input";
-import { GqlUserId } from "../graphql/decorators/user.decorator";
+import { User } from "../generated/prisma/client";
+import { GqlUser } from "../graphql/decorators/user.decorator";
 import { isAuth } from "../middlewares/auth.middleware";
 import { UserModel } from "../models/user.model";
 import { UserService } from "../services/user.service";
@@ -20,9 +21,9 @@ export class UserResolver {
   @Mutation(() => UserModel)
   async updateUser(
     @Arg('data', () => UpdateUserInput) data: UpdateUserInput,
-    @GqlUserId() userId: string
+    @GqlUser() user: User
   ): Promise<UserModel> {
-    return this.userService.updateUser(userId, data)
+    return this.userService.updateUser(user.id, data)
   }
 
   @Query(() => UserModel)

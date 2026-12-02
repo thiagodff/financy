@@ -2,7 +2,7 @@ import { Field, ObjectType } from "type-graphql"
 import { UserModel } from "../../models/user.model"
 
 @ObjectType()
-abstract class AuthOutput {
+export class RegisterOutput {
   @Field(() => String)
   token!: string
 
@@ -14,7 +14,13 @@ abstract class AuthOutput {
 }
 
 @ObjectType()
-export class RegisterOutput extends AuthOutput {}
+export class LoginOutput {
+  @Field(() => String)
+  token!: string
 
-@ObjectType()
-export class LoginOutput extends AuthOutput {}
+  @Field(() => String)
+  refreshToken!: string
+
+  @Field(() => UserModel)
+  user!: UserModel
+}

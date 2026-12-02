@@ -1,10 +1,6 @@
 import bcrypt from "bcryptjs"
 
 export async function hashPassword(password: string): Promise<string> {
-  if (!password || bcrypt.truncates(password)) {
-    throw new Error("Password must contain between 1 and 72 UTF-8 bytes")
-  }
-
   const salt = await bcrypt.genSalt(10)
   return bcrypt.hash(password, salt)
 }

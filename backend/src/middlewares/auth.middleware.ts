@@ -1,10 +1,9 @@
-import { GraphQLError } from "graphql"
-import type { MiddlewareFn } from "type-graphql"
-import type { GraphqlContext } from "../graphql/context"
+import { MiddlewareFn } from "type-graphql";
+import { GraphqlContext } from "../graphql/context";
 
-export const isAuth: MiddlewareFn<GraphqlContext> = ({ context }, next) => {
-  if (!context.userId) {
-    throw new GraphQLError("Unauthorized", { extensions: { code: 'UNAUTHENTICATED' } })
+export const isAuth: MiddlewareFn<GraphqlContext> = async ({ context }, next) => {
+  if (!context.user) {
+    throw new Error("Unauthorized")
   }
 
   return next()
