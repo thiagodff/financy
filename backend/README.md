@@ -11,7 +11,7 @@ npm ci
 
 Copie `.env.example` para `.env` e preencha `JWT_SECRET` com um valor aleatório
 antes de iniciar o servidor. Aplique as migrações locais com
-`npx prisma migrate deploy --config prisma7.config.ts` e inicie com
+`npx prisma migrate deploy` e inicie com
 `npm run dev` após gerar o client Prisma.
 
 Para adicionar pacotes, execute `npm install <pacote>` (ou

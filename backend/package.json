@@ -24,7 +24,7 @@
   "contributors": [],
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "prisma:generate": "prisma generate --config prisma7.config.ts",
+    "prisma:generate": "prisma generate",
     "compile": "npm run prisma:generate && tsc",
     "start": "npm run compile && node --import tsx ./dist/src/index.js"
   },
