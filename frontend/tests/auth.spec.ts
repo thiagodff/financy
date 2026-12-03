@@ -70,6 +70,10 @@ for (const remember of [false, true]) {
   }) => {
     const auth = payload()
     await page.route("**/graphql", async (route) => {
+      if (route.request().postDataJSON().operationName === "GetUser") {
+        await route.fulfill({ json: { data: { getUser: user } } })
+        return
+      }
       const request = route.request().postDataJSON()
       expect(request.operationName).toBe("Login")
       expect(request.variables).toEqual({
@@ -100,10 +104,19 @@ for (const remember of [false, true]) {
     expect(saved.other).toBeNull()
     await page.reload()
     await expect(
-      page.getByRole("button", { name: "Sair da conta" })
+      page.getByRole("heading", { name: `Olá, ${user.name}` })
     ).toBeVisible()
     await page.goto("/login")
     await expect(page).toHaveURL("/")
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Dashboard" })
+      .click()
+    await page
+      .locator("header")
+      .getByRole("link", { name: "Meu perfil" })
+      .click()
+    await expect(page.getByRole("heading", { name: user.name })).toBeVisible()
     await page.getByRole("button", { name: "Sair da conta" }).click()
     await expect(page).toHaveURL(/\/login$/)
     expect(

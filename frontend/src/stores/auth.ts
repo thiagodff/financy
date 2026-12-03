@@ -8,13 +8,14 @@ import {
 import { apolloClient } from "@/lib/graphql/apollo"
 import { LOGIN } from "@/lib/graphql/mutations/Login"
 import { REGISTER } from "@/lib/graphql/mutations/Register"
-import type { AuthPayload, LoginInput, RegisterInput } from "@/types/auth"
+import type { AuthPayload, LoginInput, RegisterInput, User } from "@/types/auth"
 
 type Session = AuthPayload & { rememberMe: boolean; expiresAt: number }
 interface AuthState {
   session: Session | null
   login: (data: LoginInput, rememberMe?: boolean) => Promise<void>
   signup: (data: RegisterInput) => Promise<void>
+  setUser: (user: User) => void
   logout: () => Promise<void>
 }
 
@@ -48,6 +49,12 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       session: null,
+      setUser: (user) =>
+        set((state) =>
+          state.session?.user.id === user.id
+            ? { session: { ...state.session, user } }
+            : {}
+        ),
       login: async (input, rememberMe = false) => {
         const { data } = await apolloClient.mutate({
           mutation: LOGIN,
