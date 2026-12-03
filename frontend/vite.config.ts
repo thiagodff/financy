@@ -4,6 +4,9 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
 export default defineConfig({
+  server: {
+    proxy: { "/graphql": "http://localhost:4000" },
+  },
   plugins: [react(), tailwindcss()],
   optimizeDeps: {
     entries: ["index.html", "tests/fixtures/index.html"],
