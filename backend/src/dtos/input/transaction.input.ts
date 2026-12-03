@@ -56,4 +56,10 @@ export class ListTransactionsFilterInput {
 
   @Field(() => Int, { nullable: true })
   year?: number
+
+  @Field(() => Int, { nullable: true })
+  page?: number
+
+  @Field(() => Int, { nullable: true })
+  pageSize?: number
 }

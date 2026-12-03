@@ -13,6 +13,10 @@ import {
 
 type PrismaClientOrTx = typeof prisma | Prisma.TransactionClient
 
+const DEFAULT_PAGE = 1
+const DEFAULT_PAGE_SIZE = 10
+const MAX_PAGE_SIZE = 100
+
 export class TransactionService {
   async createTransaction(data: CreateTransactionInput, userId: string) {
     if (data.amount <= 0) {
@@ -74,6 +78,17 @@ export class TransactionService {
   }
 
   async getTransactions(userId: string, filter?: ListTransactionsFilterInput) {
+    const page = filter?.page ?? DEFAULT_PAGE
+    const pageSize = filter?.pageSize ?? DEFAULT_PAGE_SIZE
+
+    if (page < 1) {
+      throw new Error("Page must be greater than or equal to 1")
+    }
+
+    if (pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+      throw new Error(`Page size must be between 1 and ${MAX_PAGE_SIZE}`)
+    }
+
     const where: Prisma.TransactionWhereInput = {
       userId,
       description: filter?.search ? { contains: filter.search } : undefined,
@@ -82,10 +97,23 @@ export class TransactionService {
       date: this.buildDateRange(filter?.month, filter?.year),
     }
 
-    return prisma.transaction.findMany({
-      where,
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-    })
+    const [items, totalCount] = await prisma.$transaction([
+      prisma.transaction.findMany({
+        where,
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.transaction.count({ where }),
+    ])
+
+    return {
+      items,
+      totalCount,
+      page,
+      pageSize,
+      totalPages: Math.ceil(totalCount / pageSize),
+    }
   }
 
   async updateTransaction(id: string, data: UpdateTransactionInput, userId: string) {

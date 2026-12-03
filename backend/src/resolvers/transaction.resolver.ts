@@ -4,6 +4,7 @@ import {
   ListTransactionsFilterInput,
   UpdateTransactionInput,
 } from "../dtos/input/transaction.input"
+import { TransactionsOutput } from "../dtos/output/transaction.output"
 import { User } from "../generated/prisma/client"
 import { GqlUser } from "../graphql/decorators/user.decorator"
 import { isAuth } from "../middlewares/auth.middleware"
@@ -29,11 +30,11 @@ export class TransactionResolver {
     return this.transactionService.createTransaction(data, user.id)
   }
 
-  @Query(() => [TransactionModel])
+  @Query(() => TransactionsOutput)
   async getTransactions(
     @GqlUser() user: User,
     @Arg('filter', () => ListTransactionsFilterInput, { nullable: true }) filter?: ListTransactionsFilterInput
-  ): Promise<TransactionModel[]> {
+  ): Promise<TransactionsOutput> {
     return this.transactionService.getTransactions(user.id, filter)
   }
 
