@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 
 /* Financy / Style Guide: paleta do produto e fonte Inter. */
@@ -43,6 +45,26 @@
   --color-green-dark: #15803d;
   --color-green-base: #16a34a;
   --color-green-light: #e0fae9;
+}
+
+/* Semantic tokens used by the shadcn primitives. */
+@theme inline {
+  --color-background: var(--color-white);
+  --color-foreground: var(--color-gray-800);
+  --color-primary: var(--color-brand-base);
+  --color-primary-foreground: var(--color-white);
+  --color-secondary: var(--color-gray-100);
+  --color-secondary-foreground: var(--color-gray-700);
+  --color-muted: var(--color-gray-200);
+  --color-muted-foreground: var(--color-gray-500);
+  --color-accent: var(--color-gray-100);
+  --color-accent-foreground: var(--color-gray-800);
+  --color-destructive: var(--color-danger);
+  --color-border: var(--color-gray-300);
+  --color-input: var(--color-gray-300);
+  --color-ring: var(--color-brand-base);
+  --color-popover: var(--color-white);
+  --color-popover-foreground: var(--color-gray-800);
 }
 
 @layer base {
