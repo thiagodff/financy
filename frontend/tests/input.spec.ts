@@ -60,10 +60,7 @@ test("select opens with keyboard, exposes check and updates selection", async ({
   await select.focus()
   await page.keyboard.press("ArrowDown")
   await expect(select).toHaveAttribute("aria-expanded", "true")
-  await expect(select.locator("svg").last()).toHaveCSS(
-    "transform",
-    "matrix(-1, 0, 0, -1, 0, 0)"
-  )
+  await expect(select.locator("svg").last()).toHaveCSS("rotate", "180deg")
   await expect(page.getByRole("option", { name: "Option 1" })).toHaveAttribute(
     "aria-selected",
     "true"
