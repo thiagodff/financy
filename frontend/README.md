@@ -23,7 +23,8 @@ Preencha `VITE_BACKEND_URL` com a URL completa do endpoint GraphQL
 ```text
 src/
   assets/                  # Logo e Logo_Icon exportados do Figma como SVG
-  components/ui/           # Reservado para componentes futuros
+  components/              # Componentes do Style Guide
+    ui/                    # Primitivos shadcn/ui (Base UI)
   lib/graphql/
     apollo.ts              # Cliente GraphQL
     mutations/
@@ -37,7 +38,8 @@ src/
 ```
 
 O alias `@/` aponta para `src/` no Vite e no TypeScript.
-Não há componentes de interface nem Theme Provider neste setup.
+Os componentes do Style Guide estão disponíveis sem adicionar telas à aplicação.
+Não há Theme Provider.
 
 ## Estilos e assets
 
@@ -62,3 +64,35 @@ npx prettier --check .
 ```
 
 `npm run format` aplica a formatação. `npm run preview` serve o build de produção.
+
+## Componentes do Style Guide
+
+Importe de `@/components/<nome-do-arquivo>`:
+
+| Componente       | Arquivo           | Variantes e props principais                                                                      |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
+| Input            | input             | `label`, `helper`, `error`, `disabled`, `leftIcon`, `rightIcon`; `variant="select"` com `options` |
+| LabelButton      | label-button      | `variant="solid"/"outline"`, `size="md"/"sm"`, `icon`, `disabled`                                 |
+| IconButton       | icon-button       | `variant="outline"/"danger"`, `icon` e `aria-label` obrigatórios, `disabled`                      |
+| Link             | link              | `href`, `leftIcon`, `rightIcon`                                                                   |
+| PaginationButton | pagination-button | `isActive`, `disabled`, conteúdo e eventos de botão                                               |
+| Tag              | tag               | `category="gray"/"blue"/"purple"/"pink"/"red"/"orange"/"yellow"/"green"`                          |
+| Type             | type              | `category="green"` (Entrada) ou `"red"` (Saída)                                                   |
+
+Foco e hover são estados reais do navegador. Campos aceitam valores controlados
+ou `defaultValue`; o Select aceita `onValueChange`. Ícones opcionais recebem o
+componente importado de `lucide-react`. Os componentes preservam `ref` e props
+HTML nos elementos correspondentes.
+
+### Testes no navegador
+
+```sh
+npx playwright install chromium
+npm run test:ui
+```
+
+As fixtures estão em `tests/fixtures` e não fazem parte das telas da aplicação.
+Com o Vite em execução, abra `/tests/fixtures/index.html?component=input`
+(também: `label-button`, `icon-button`, `link`, `pagination-button`, `tag`, `type`).
+O Playwright usa a porta 5174; para usar um Chromium já instalado, defina
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.

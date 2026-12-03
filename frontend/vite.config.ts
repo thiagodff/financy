@@ -5,7 +5,18 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  optimizeDeps: { entries: ["index.html", "tests/fixtures/index.html"] },
+  optimizeDeps: {
+    entries: ["index.html", "tests/fixtures/index.html"],
+    include: [
+      "react",
+      "react-dom/client",
+      "@base-ui/react/button",
+      "@base-ui/react/input",
+      "@base-ui/react/select",
+      "@base-ui/react/merge-props",
+      "@base-ui/react/use-render",
+    ],
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
