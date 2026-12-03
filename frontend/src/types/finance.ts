@@ -1,6 +1,7 @@
 export interface Category {
   id: string
   title: string
+  description?: string | null
   icon: string
   color: string
   transactionsCount: number | null
@@ -19,4 +20,9 @@ export interface Transaction {
 export interface DashboardData {
   getTransactions: Transaction[]
   getCategories: Category[]
+}
+
+export interface CategoriesData {
+  getCategories: Category[]
+  getTransactions: Pick<Transaction, "id">[]
 }

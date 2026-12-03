@@ -46,9 +46,18 @@ export function Header() {
           <span aria-disabled="true" title="Em breve">
             Transações
           </span>
-          <span aria-disabled="true" title="Em breve">
+          <NavLink
+            to="/categories"
+            className={({ isActive }) =>
+              cn(
+                focusClass,
+                "hover:text-brand-base",
+                isActive && "font-medium text-brand-base"
+              )
+            }
+          >
             Categorias
-          </span>
+          </NavLink>
         </nav>
         <Link
           to="/profile"

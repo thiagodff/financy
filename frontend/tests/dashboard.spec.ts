@@ -109,8 +109,8 @@ test("dashboard matches requested spacing and renders real summary and recent it
     page.getByRole("button", { name: "Ver todas", exact: true })
   ).toBeDisabled()
   await expect(
-    page.getByRole("button", { name: "Gerenciar", exact: true })
-  ).toBeDisabled()
+    page.getByRole("link", { name: "Gerenciar", exact: true })
+  ).toHaveAttribute("href", "/categories")
   await expect(
     page.getByRole("link", { name: "Dashboard", exact: true })
   ).toHaveAttribute("aria-current", "page")

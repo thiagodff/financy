@@ -3,12 +3,14 @@ import {
   CarFront,
   CircleHelp,
   Gift,
+  HeartPulse,
   House,
   PiggyBank,
   Plane,
   ShoppingCart,
   Tags,
   Ticket,
+  ToolCase,
   Utensils,
   Wallet,
   Zap,
@@ -21,6 +23,7 @@ const icons = {
   carfront: CarFront,
   car: CarFront,
   gift: Gift,
+  heartpulse: HeartPulse,
   house: House,
   home: House,
   piggybank: PiggyBank,
@@ -28,6 +31,8 @@ const icons = {
   shoppingcart: ShoppingCart,
   tags: Tags,
   ticket: Ticket,
+  toolcase: ToolCase,
+  toolbox: ToolCase,
   utensils: Utensils,
   wallet: Wallet,
   zap: Zap,
@@ -36,9 +41,11 @@ const icons = {
 export function CategoryIcon({
   icon,
   color,
+  variant = "boxed",
 }: {
   icon?: string
   color?: string
+  variant?: "boxed" | "plain"
 }) {
   const name =
     icon
@@ -50,11 +57,13 @@ export function CategoryIcon({
     <span
       aria-hidden
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-lg",
-        categoryPalette[getCategoryColor(color)].className
+        "flex shrink-0 items-center justify-center",
+        variant === "boxed" ? "size-10 rounded-lg" : "size-6",
+        categoryPalette[getCategoryColor(color)].className,
+        variant === "plain" && "bg-transparent"
       )}
     >
-      <Icon className="size-4" />
+      <Icon className={variant === "boxed" ? "size-4" : "size-6"} />
     </span>
   )
 }

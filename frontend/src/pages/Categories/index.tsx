@@ -1,0 +1,89 @@
+import { useQuery } from "@apollo/client/react"
+import { Plus } from "lucide-react"
+import { LabelButton } from "@/components/label-button"
+import { GET_CATEGORIES } from "@/lib/graphql/queries/Categories"
+import { CategoryCard } from "./components/CategoryCard"
+import { CategoryStats } from "./components/CategoryStats"
+
+export function Categories() {
+  const { data, loading, error, refetch } = useQuery(GET_CATEGORIES, {
+    fetchPolicy: "network-only",
+  })
+
+  return (
+    <main className="flex flex-col gap-8 py-12">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl leading-8 font-bold">Categorias</h1>
+          <p className="text-base leading-6 text-gray-600">
+            Organize suas transações por categorias
+          </p>
+        </div>
+        <LabelButton
+          size="sm"
+          icon={Plus}
+          disabled
+          title="Disponível em breve"
+          className="disabled:opacity-100"
+        >
+          Nova categoria
+        </LabelButton>
+      </div>
+      {loading && !data ? (
+        <>
+          <p role="status" className="sr-only">
+            Carregando categorias...
+          </p>
+          <div aria-hidden className="grid gap-6 lg:grid-cols-3">
+            {[0, 1, 2].map((key) => (
+              <div
+                key={key}
+                className="flex animate-pulse flex-col gap-2 rounded-xl border border-gray-200 bg-white p-6"
+              >
+                <span className="h-8 w-1/2 rounded bg-gray-200" />
+                <span className="h-4 w-3/4 rounded bg-gray-200" />
+              </div>
+            ))}
+          </div>
+        </>
+      ) : error || !data ? (
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-4 rounded-xl border border-gray-200 bg-white p-6"
+        >
+          <p className="text-sm text-gray-600">
+            Não foi possível carregar as categorias. Tente novamente.
+          </p>
+          <LabelButton
+            variant="outline"
+            onClick={() => {
+              void refetch().catch(() => {})
+            }}
+          >
+            Tentar novamente
+          </LabelButton>
+        </div>
+      ) : (
+        <>
+          <CategoryStats data={data} />
+          {data.getCategories.length ? (
+            <section
+              aria-label="Lista de categorias"
+              className="grid items-stretch gap-4 md:grid-cols-2 lg:grid-cols-4"
+            >
+              {[...data.getCategories]
+                .sort((a, b) => a.title.localeCompare(b.title, "pt-BR"))
+                .map((category) => (
+                  <CategoryCard key={category.id} category={category} />
+                ))}
+            </section>
+          ) : (
+            <p className="rounded-xl border border-gray-200 bg-white p-6 text-sm leading-6 text-gray-500">
+              Você ainda não tem categorias cadastradas.
+            </p>
+          )}
+        </>
+      )}
+    </main>
+  )
+}

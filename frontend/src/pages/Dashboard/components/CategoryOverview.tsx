@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react"
+import { Link } from "react-router-dom"
 import { Tag } from "@/components/tag"
 import { getCategoryColor } from "@/lib/categories"
 import { formatCurrency } from "@/lib/finance"
@@ -18,7 +19,13 @@ export function CategoryOverview({ categories }: { categories: Category[] }) {
         >
           Categorias
         </h2>
-        <DashboardAction>
+        <DashboardAction
+          disabled={false}
+          title="Gerenciar categorias"
+          render={<Link to="/categories" />}
+          nativeButton={false}
+          role="link"
+        >
           Gerenciar
           <ChevronRight aria-hidden />
         </DashboardAction>
