@@ -32,6 +32,7 @@ src/
     mutations/
     queries/
   pages/Auth/              # Login, Cadastro e composição compartilhada
+  pages/Profile.tsx        # Consulta e edição do perfil
   stores/auth.ts           # Sessão e ações de autenticação com Zustand
   types/auth.ts            # Contrato das mutations e usuário
   App.tsx                  # Rotas públicas e sessão autenticada
@@ -46,8 +47,20 @@ Não há Theme Provider.
 
 - `/login`: e-mail, senha, mostrar/ocultar senha e “Lembrar-me”.
 - `/signup`: nome completo, e-mail e senha com no mínimo 8 caracteres.
-- `/`: exige sessão; por enquanto mostra o usuário conectado e permite sair,
+- `/`: exige sessão; por enquanto mostra o usuário conectado e acesso ao perfil,
   até a implementação do dashboard.
+- `/profile`: exige sessão; consulta os dados, altera o nome e permite sair da conta.
+
+As rotas privadas compartilham `ProtectedRoute` e `Layout`, com um `Header`
+de 69px. Acesso sem sessão redireciona para `/login`, preservando o destino
+para o retorno após autenticação. Respostas `Unauthorized`, `UNAUTHENTICATED`
+e HTTP 401 encerram a sessão e redirecionam para o login.
+
+O perfil usa `getUser` e `updateUser` do backend. O nome salvo é sincronizado
+com a store persistida, o cache GraphQL e as iniciais dos avatares. O e-mail
+é somente leitura. O cartão tem largura máxima de 448px e padding de 32px.
+O avatar do Header abre o perfil; Transações e Categorias estão indicadas como
+“Em breve” enquanto essas páginas não forem implementadas.
 
 As telas seguem a página Projeto do Figma e os prints fornecidos. A organização
 segue o frontend de referência em `tech-developer/expansao-de-habilidades/graphql`:
@@ -126,3 +139,7 @@ O Playwright usa a porta 5174; para usar um Chromium já instalado, defina
 `tests/auth.spec.ts` valida layout desktop, adaptação mobile, navegação,
 visibilidade de senha, validação, mutations, erros, persistência, expiração e logout.
 As respostas GraphQL nesses testes são simuladas para execução independente do backend.
+
+`tests/profile.spec.ts` cobre proteção e retorno à rota de origem, Header,
+layout e edição do perfil, validação, carregamento e novas tentativas,
+sessão rejeitada pelo servidor, expiração, logout e adaptação mobile.
