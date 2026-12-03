@@ -32,6 +32,7 @@ src/
     mutations/
     queries/
   pages/Auth/              # Login, Cadastro e composição compartilhada
+  pages/Dashboard/         # Resumo financeiro, transações recentes e categorias
   pages/Profile.tsx        # Consulta e edição do perfil
   stores/auth.ts           # Sessão e ações de autenticação com Zustand
   types/auth.ts            # Contrato das mutations e usuário
@@ -47,8 +48,7 @@ Não há Theme Provider.
 
 - `/login`: e-mail, senha, mostrar/ocultar senha e “Lembrar-me”.
 - `/signup`: nome completo, e-mail e senha com no mínimo 8 caracteres.
-- `/`: exige sessão; por enquanto mostra o usuário conectado e acesso ao perfil,
-  até a implementação do dashboard.
+- `/`: Dashboard com resumo financeiro, transações recentes e categorias.
 - `/profile`: exige sessão; consulta os dados, altera o nome e permite sair da conta.
 
 As rotas privadas compartilham `ProtectedRoute` e `Layout`, com um `Header`
@@ -61,6 +61,28 @@ com a store persistida, o cache GraphQL e as iniciais dos avatares. O e-mail
 é somente leitura. O cartão tem largura máxima de 448px e padding de 32px.
 O avatar do Header abre o perfil; Transações e Categorias estão indicadas como
 “Em breve” enquanto essas páginas não forem implementadas.
+
+## Dashboard
+
+O Dashboard consulta `getTransactions` e `getCategories` com a operação
+`Dashboard`. O saldo total soma entradas e subtrai saídas de todo o histórico;
+receitas e despesas do mês consideram o mês e ano atuais em UTC, seguindo
+os intervalos de datas usados pelo backend. Os cálculos somam centavos para
+evitar erros de ponto flutuante. Valores são formatados em reais e datas em `dd/MM/aa`.
+
+A tela mostra as cinco transações mais recentes e até cinco categorias na ordem
+retornada pelo backend. Contagens e valores por categoria vêm dos campos
+`transactionsCount` e `totalAmount`, que agregam todo o histórico da categoria.
+Transações sem categoria e metadados de ícones/cores desconhecidos têm fallback.
+
+Os cards superiores usam padding de 24px e gap interno de 16px; os blocos
+inferiores usam padding de 20px. O conteúdo começa 48px abaixo do Header,
+com 24px entre as linhas e entre os cards. Em telas menores, os blocos se empilham.
+
+Conforme o escopo desta etapa, “Nova transação”, “Ver todas” e “Gerenciar”
+ficam visíveis e desabilitados. O cadastro será feito depois por um modal
+compartilhado entre Dashboard e Transações. Nenhum dado demonstrativo é exibido
+na aplicação: uma conta sem registros mostra totais zerados e listas vazias.
 
 As telas seguem a página Projeto do Figma e os prints fornecidos. A organização
 segue o frontend de referência em `tech-developer/expansao-de-habilidades/graphql`:
@@ -143,3 +165,7 @@ As respostas GraphQL nesses testes são simuladas para execução independente d
 `tests/profile.spec.ts` cobre proteção e retorno à rota de origem, Header,
 layout e edição do perfil, validação, carregamento e novas tentativas,
 sessão rejeitada pelo servidor, expiração, logout e adaptação mobile.
+
+`tests/dashboard.spec.ts` cobre os espaçamentos, dados da API, ordenação e limite
+das transações recentes, totais, limites de mês/ano, precisão em centavos,
+carregamento, erro e nova tentativa, estados vazios, fallbacks e responsividade.
