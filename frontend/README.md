@@ -33,6 +33,7 @@ src/
     queries/
   pages/Auth/              # Login, Cadastro e composição compartilhada
   pages/Dashboard/         # Resumo financeiro, transações recentes e categorias
+  pages/Categories/        # Indicadores e grid de categorias
   pages/Profile.tsx        # Consulta e edição do perfil
   stores/auth.ts           # Sessão e ações de autenticação com Zustand
   types/auth.ts            # Contrato das mutations e usuário
@@ -50,6 +51,7 @@ Não há Theme Provider.
 - `/signup`: nome completo, e-mail e senha com no mínimo 8 caracteres.
 - `/`: Dashboard com resumo financeiro, transações recentes e categorias.
 - `/profile`: exige sessão; consulta os dados, altera o nome e permite sair da conta.
+- `/categories`: exige sessão; indicadores e listagem das categorias.
 
 As rotas privadas compartilham `ProtectedRoute` e `Layout`, com um `Header`
 de 69px. O Header ocupa toda a largura da tela. O conteúdo das páginas é
@@ -62,8 +64,24 @@ e HTTP 401 encerram a sessão e redirecionam para o login.
 O perfil usa `getUser` e `updateUser` do backend. O nome salvo é sincronizado
 com a store persistida, o cache GraphQL e as iniciais dos avatares. O e-mail
 é somente leitura. O cartão tem largura máxima de 448px e padding de 32px.
-O avatar do Header abre o perfil; Transações e Categorias estão indicadas como
-“Em breve” enquanto essas páginas não forem implementadas.
+O avatar do Header abre o perfil e o link Categorias abre `/categories`.
+Transações está indicada como “Em breve” enquanto a página não for implementada.
+
+## Categorias
+
+A operação `Categories` consulta as categorias, suas descrições e contagens,
+além dos IDs das transações para o total geral, incluindo transações sem categoria.
+A categoria mais utilizada considera a maior contagem de itens; em caso de empate,
+usa a ordem alfabética. Sem categorias utilizadas, o indicador mostra “Nenhuma”.
+O grid exibe todas as categorias em ordem alfabética, com até quatro colunas.
+
+O título começa 48px abaixo do Header. Há 32px entre o cabeçalho da página e os
+indicadores e mais 32px até a listagem. Os cards usam padding de 24px e o grid
+de categorias tem gap de 16px. O limite de conteúdo continua em 1184px.
+
+“Nova categoria”, editar e excluir ficam visíveis e desabilitados nesta etapa;
+os modais e ações serão implementados depois. “Gerenciar” no Dashboard já navega
+para a tela de categorias. Contas sem dados mostram indicadores zerados e lista vazia.
 
 ## Dashboard
 
@@ -85,8 +103,9 @@ No desktop, cada linha de transação tem 80px de altura e 20px de padding
 horizontal, com conteúdo centralizado na vertical. A descrição e a data têm
 2px de distância e a coluna de categoria tem 160px de largura.
 
-Conforme o escopo desta etapa, “Nova transação”, “Ver todas” e “Gerenciar”
-ficam visíveis e desabilitados. O cadastro será feito depois por um modal
+Conforme o escopo desta etapa, “Nova transação” e “Ver todas”
+ficam visíveis e desabilitados. “Gerenciar” abre a tela de categorias.
+O cadastro de transações será feito depois por um modal
 compartilhado entre Dashboard e Transações. Nenhum dado demonstrativo é exibido
 na aplicação: uma conta sem registros mostra totais zerados e listas vazias.
 
@@ -163,6 +182,8 @@ Com o Vite em execução, abra `/tests/fixtures/index.html?component=input`
 (também: `label-button`, `icon-button`, `link`, `pagination-button`, `tag`, `type`).
 O Playwright usa a porta 5174; para usar um Chromium já instalado, defina
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+Para testar contra o frontend já em execução, defina
+`PLAYWRIGHT_BASE_URL=http://localhost:5173`; assim o Playwright não inicia outro Vite.
 
 `tests/auth.spec.ts` valida layout desktop, adaptação mobile, navegação,
 visibilidade de senha, validação, mutations, erros, persistência, expiração e logout.
@@ -175,3 +196,7 @@ sessão rejeitada pelo servidor, expiração, logout e adaptação mobile.
 `tests/dashboard.spec.ts` cobre os espaçamentos, dados da API, ordenação e limite
 das transações recentes, totais, limites de mês/ano, precisão em centavos,
 carregamento, erro e nova tentativa, estados vazios, fallbacks e responsividade.
+
+`tests/categories.spec.ts` cobre navegação protegida, indicadores, ordenação,
+contagens, descrições, espaçamentos, carregamento, recuperação de erros,
+estados vazios e layout em mobile, tablet e 4K.
