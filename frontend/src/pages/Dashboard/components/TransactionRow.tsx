@@ -10,13 +10,13 @@ export function TransactionRow({ transaction }: { transaction: Transaction }) {
   const DirectionIcon = income ? CircleArrowUp : CircleArrowDown
 
   return (
-    <li className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 p-5 lg:grid-cols-[minmax(0,1fr)_140px_140px] lg:gap-x-0">
+    <li className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 p-5 lg:h-20 lg:grid-cols-[minmax(0,1fr)_160px_140px] lg:gap-x-0 lg:py-0">
       <div className="col-span-2 flex min-w-0 items-center gap-4 sm:col-span-1">
         <CategoryIcon
           icon={transaction.category?.icon}
           color={transaction.category?.color}
         />
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <p
             className="truncate text-base leading-6 font-medium"
             title={transaction.description}

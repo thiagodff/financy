@@ -70,9 +70,22 @@ test("dashboard matches requested spacing and renders real summary and recent it
       ((await balance.boundingBox())!.y + (await balance.boundingBox())!.height)
   ).toBe(24)
   await expect(recent.locator("div").first()).toHaveCSS("padding", "20px")
-  await expect(recent.getByRole("listitem").first()).toHaveCSS(
-    "padding",
-    "20px"
+  const firstTransaction = recent.getByRole("listitem").first()
+  await expect(firstTransaction).toHaveCSS("padding-left", "20px")
+  await expect(firstTransaction).toHaveCSS("padding-right", "20px")
+  await expect(firstTransaction).toHaveCSS("height", "80px")
+  const description = firstTransaction.getByText("Pagamento de Salário", {
+    exact: true,
+  })
+  const date = firstTransaction.locator("time")
+  const descriptionBounds = (await description.boundingBox())!
+  expect(
+    (await date.boundingBox())!.y -
+      (descriptionBounds.y + descriptionBounds.height)
+  ).toBe(2)
+  await expect(firstTransaction).toHaveCSS(
+    "grid-template-columns",
+    /160px 140px$/
   )
   await expect(categories.getByRole("list")).toHaveCSS("padding", "20px")
   await expect(recent.getByRole("listitem")).toHaveCount(5)

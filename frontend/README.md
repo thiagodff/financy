@@ -78,6 +78,9 @@ Transações sem categoria e metadados de ícones/cores desconhecidos têm fallb
 Os cards superiores usam padding de 24px e gap interno de 16px; os blocos
 inferiores usam padding de 20px. O conteúdo começa 48px abaixo do Header,
 com 24px entre as linhas e entre os cards. Em telas menores, os blocos se empilham.
+No desktop, cada linha de transação tem 80px de altura e 20px de padding
+horizontal, com conteúdo centralizado na vertical. A descrição e a data têm
+2px de distância e a coluna de categoria tem 160px de largura.
 
 Conforme o escopo desta etapa, “Nova transação”, “Ver todas” e “Gerenciar”
 ficam visíveis e desabilitados. O cadastro será feito depois por um modal
