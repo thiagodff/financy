@@ -84,8 +84,8 @@ quando necessário. A tabela pode ser rolada horizontalmente em telas menores.
 
 O título começa 48px abaixo do Header, com 32px até os filtros e outros 32px
 até a tabela. Os filtros e o rodapé usam padding de 24px. “Nova transação”
-e editar ficam visíveis e desabilitados, aguardando o modal compartilhado de
-criação/edição que será implementado depois.
+abre `TransactionModal`; editar usa o mesmo formulário preenchido com os dados
+da linha. Após salvar, a listagem retorna à primeira página e mantém os filtros.
 
 `DeleteConfirmation` é compartilhado entre a tabela e os cards de categoria.
 O foco inicial fica em Cancelar; a requisição só acontece após confirmar.
@@ -107,7 +107,7 @@ O título começa 48px abaixo do Header. Há 32px entre o cabeçalho da página 
 indicadores e mais 32px até a listagem. Os cards usam padding de 24px e o grid
 de categorias tem gap de 16px. O limite de conteúdo continua em 1184px.
 
-“Nova categoria” e editar ficam visíveis e desabilitados nesta etapa.
+“Nova categoria” e editar abrem `CategoryModal`, compartilhando o formulário.
 Excluir usa a confirmação compartilhada com Transações. “Gerenciar” no Dashboard navega
 para a tela de categorias. Contas sem dados mostram indicadores zerados e lista vazia.
 
@@ -133,11 +133,32 @@ No desktop, cada linha de transação tem 80px de altura e 20px de padding
 horizontal, com conteúdo centralizado na vertical. A descrição e a data têm
 2px de distância e a coluna de categoria tem 160px de largura.
 
-Conforme o escopo desta etapa, “Nova transação” fica visível e desabilitado.
+“Nova transação” abre o mesmo modal disponível na tela de Transações.
 “Ver todas” abre Transações e “Gerenciar” abre Categorias.
-O cadastro de transações será feito depois por um modal
-compartilhado entre Dashboard e Transações. Nenhum dado demonstrativo é exibido
+Nenhum dado demonstrativo é exibido
 na aplicação: uma conta sem registros mostra totais zerados e listas vazias.
+
+## Modais e formulários
+
+`Modal` usa Dialog do Base UI, com fundo preto a 20%, largura máxima de 448px,
+padding de 24px e rolagem interna em telas menores. Os formulários e a confirmação
+de exclusão compartilham a mesma estrutura. Fecham pelo X, clique fora ou Escape,
+com contenção do foco e retorno ao acionador. Durante uma requisição, os controles
+e o fechamento ficam bloqueados para evitar envio duplicado.
+
+`TransactionModal` usa `createTransaction` ou `updateTransaction`. O valor tem
+máscara em reais, é enviado como número e deve ser maior que zero. A data é enviada
+em UTC, preservando o dia selecionado. O tipo inicial é Despesa; categoria é opcional.
+Na edição, selecionar “Sem categoria” envia `categoryId: null`. A criação usa uma
+chave de idempotência reaproveitada em novas tentativas do mesmo payload.
+
+`CategoryModal` usa `createCategory` ou `updateCategory`. Título é obrigatório,
+descrição é opcional, e o usuário escolhe um dos 16 ícones e uma das 7 cores do print.
+A edição preserva as seleções atuais. Os ícones ficam em `lib/category-icons.ts`
+para que as mesmas opções apareçam nos cards, indicadores e transações.
+
+Sucessos atualizam as consultas financeiras, incluindo `getTransactionsSummary`.
+Erros mantêm os valores do formulário para nova tentativa. Cancelar descarta o rascunho.
 
 As telas seguem a página Projeto do Figma e os prints fornecidos. A organização
 segue o frontend de referência em `tech-developer/expansao-de-habilidades/graphql`:
@@ -197,7 +218,8 @@ Importe de `@/components/<nome-do-arquivo>`:
 Foco e hover são estados reais do navegador. Campos aceitam valores controlados
 ou `defaultValue`; o Select aceita `onValueChange`. Ícones opcionais recebem o
 componente importado de `lucide-react`. Os componentes preservam `ref` e props
-HTML nos elementos correspondentes. O Input também aceita `rightAction` para
+HTML nos elementos correspondentes. O Input aceita `leftAdornment` para prefixos
+como “R$”, e `rightAction` para
 um controle interativo à direita, como o botão de mostrar/ocultar senha.
 
 ### Testes no navegador
@@ -237,3 +259,7 @@ prevenção de duplicações, exclusão do último item da página, reutilizaç�
 confirmação em categorias e preservação das transações. O teste de Dashboard
 também garante que os totais vêm do resumo da API, independentemente dos valores
 da lista recente, e que apenas uma página de cinco transações é solicitada.
+
+`tests/modals.spec.ts` cobre criação e edição com payloads GraphQL, seleção de
+ícone/cor, máscara monetária, validação, idempotência, erros e novas tentativas,
+atualização das telas, fechamento por X/clique fora/Escape, foco e layout mobile.
