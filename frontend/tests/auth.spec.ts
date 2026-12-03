@@ -1,0 +1,229 @@
+import { test, expect, type Page } from "@playwright/test"
+
+const user = {
+  id: "user-1",
+  name: "Conta Teste",
+  email: "conta@teste.com",
+  createdAt: "2026-12-02T12:00:00.000Z",
+  updatedAt: "2026-12-02T12:00:00.000Z",
+}
+
+function payload(seconds = 900) {
+  const claims = Buffer.from(
+    JSON.stringify({ exp: Math.floor(Date.now() / 1000) + seconds })
+  ).toString("base64url")
+  return {
+    user,
+    token: `header.${claims}.signature`,
+    refreshToken: "refresh-token",
+  }
+}
+
+async function fillLogin(page: Page) {
+  await page.getByLabel("E-mail", { exact: true }).fill("conta@teste.com")
+  await page.getByLabel("Senha", { exact: true }).fill("senha1234")
+}
+
+test("auth screens match Figma geometry and support navigation and password visibility", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto("/login")
+  await page.evaluate(() => document.fonts.ready)
+  await expect(page.locator("section")).toHaveCSS("width", "448px")
+  await expect(page.locator("section")).toHaveCSS("height", "582px")
+  await expect(page.getByRole("img", { name: "Financy" })).toHaveCSS(
+    "width",
+    "134px"
+  )
+  await expect(page.locator("section")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)"
+  )
+  await page.getByRole("button", { name: "Mostrar senha" }).click()
+  await expect(page.getByLabel("Senha", { exact: true })).toHaveAttribute(
+    "type",
+    "text"
+  )
+  await page.getByRole("button", { name: "Ocultar senha" }).click()
+  await expect(page.getByLabel("Senha", { exact: true })).toHaveAttribute(
+    "type",
+    "password"
+  )
+  await page.getByRole("button", { name: "Recuperar senha" }).click()
+  await expect(page.getByRole("status")).toContainText(
+    "ainda não está disponível"
+  )
+  await page.getByRole("link", { name: "Criar conta" }).click()
+  await expect(page).toHaveURL(/\/signup$/)
+  await expect(page.locator("section")).toHaveCSS("height", "662px")
+  await expect(
+    page.getByLabel("Senha", { exact: true })
+  ).toHaveAccessibleDescription("A senha deve ter no mínimo 8 caracteres")
+  await page.getByRole("link", { name: "Fazer login" }).click()
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+for (const remember of [false, true]) {
+  test(`login persists in ${remember ? "local" : "session"} storage and logout clears credentials`, async ({
+    page,
+  }) => {
+    const auth = payload()
+    await page.route("**/graphql", async (route) => {
+      const request = route.request().postDataJSON()
+      expect(request.operationName).toBe("Login")
+      expect(request.variables).toEqual({
+        data: { email: user.email, password: "senha1234" },
+      })
+      await route.fulfill({ json: { data: { login: auth } } })
+    })
+    await page.goto("/")
+    await fillLogin(page)
+    if (remember) await page.getByLabel("Lembrar-me").check()
+    await page.getByRole("button", { name: "Entrar", exact: true }).click()
+    await expect(
+      page.getByRole("heading", { name: `Olá, ${user.name}` })
+    ).toBeVisible()
+    const saved = await page.evaluate(
+      (remember) => ({
+        chosen: (remember ? localStorage : sessionStorage).getItem(
+          "financy-auth"
+        ),
+        other: (remember ? sessionStorage : localStorage).getItem(
+          "financy-auth"
+        ),
+      }),
+      remember
+    )
+    expect(JSON.parse(saved.chosen!).state.session.token).toBe(auth.token)
+    expect(saved.chosen).not.toContain("senha1234")
+    expect(saved.other).toBeNull()
+    await page.reload()
+    await expect(
+      page.getByRole("button", { name: "Sair da conta" })
+    ).toBeVisible()
+    await page.goto("/login")
+    await expect(page).toHaveURL("/")
+    await page.getByRole("button", { name: "Sair da conta" }).click()
+    await expect(page).toHaveURL(/\/login$/)
+    expect(
+      await page.evaluate(() => [
+        localStorage.getItem("financy-auth"),
+        sessionStorage.getItem("financy-auth"),
+      ])
+    ).toEqual([null, null])
+  })
+}
+
+test("signup validates password length and submits RegisterInput", async ({
+  page,
+}) => {
+  let requests = 0
+  await page.route("**/graphql", async (route) => {
+    requests++
+    const request = route.request().postDataJSON()
+    expect(request.operationName).toBe("Register")
+    expect(request.variables.data).toEqual({
+      name: user.name,
+      email: user.email,
+      password: "senha1234",
+    })
+    await route.fulfill({ json: { data: { register: payload() } } })
+  })
+  await page.goto("/signup")
+  await page.getByLabel("Nome completo").fill("  Conta Teste  ")
+  await page.getByLabel("E-mail", { exact: true }).fill(user.email)
+  await page.getByLabel("Senha", { exact: true }).fill("short")
+  await page.getByRole("button", { name: "Cadastrar", exact: true }).click()
+  expect(requests).toBe(0)
+  await page.getByLabel("Senha", { exact: true }).fill("senha1234")
+  await page.getByRole("button", { name: "Cadastrar", exact: true }).click()
+  await expect(
+    page.getByRole("heading", { name: `Olá, ${user.name}` })
+  ).toBeVisible()
+  expect(requests).toBe(1)
+})
+
+test("login handles backend and network errors and prevents duplicate submission", async ({
+  page,
+}) => {
+  let requests = 0
+  let finish: () => void = () => {}
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  await page.route("**/graphql", async (route) => {
+    requests++
+    await pending
+    await route.fulfill({ json: { errors: [{ message: "Invalid password" }] } })
+  })
+  await page.goto("/login")
+  await fillLogin(page)
+  await page.getByRole("button", { name: "Entrar", exact: true }).click()
+  await expect(page.getByRole("button", { name: "Entrando..." })).toBeDisabled()
+  await expect(page.getByLabel("E-mail", { exact: true })).toBeDisabled()
+  finish()
+  await expect(page.getByRole("alert")).toHaveText(
+    "E-mail ou senha incorretos. Tente novamente."
+  )
+  expect(requests).toBe(1)
+  await page.unroute("**/graphql")
+  await page.route("**/graphql", (route) => route.abort())
+  await page.getByRole("button", { name: "Entrar", exact: true }).click()
+  await expect(page.getByRole("alert")).toContainText(
+    "Não foi possível conectar ao servidor"
+  )
+})
+
+test("duplicate email is translated and does not create a session", async ({
+  page,
+}) => {
+  await page.route("**/graphql", (route) =>
+    route.fulfill({ json: { errors: [{ message: "User already exists" }] } })
+  )
+  await page.goto("/signup")
+  await page.getByLabel("Nome completo").fill(user.name)
+  await fillLogin(page)
+  await page.getByRole("button", { name: "Cadastrar", exact: true }).click()
+  await expect(page.getByRole("alert")).toContainText(
+    "Já existe uma conta com este e-mail"
+  )
+  await expect(page).toHaveURL(/\/signup$/)
+})
+
+test("expired persisted session returns to login", async ({ page }) => {
+  await page.goto("/login")
+  await page.evaluate(
+    (auth) =>
+      localStorage.setItem(
+        "financy-auth",
+        JSON.stringify({
+          state: {
+            session: {
+              ...auth,
+              expiresAt: Date.now() - 1000,
+              rememberMe: true,
+            },
+          },
+          version: 0,
+        })
+      ),
+    payload(-10)
+  )
+  await page.goto("/")
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test("mobile auth fits the viewport with accessible controls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  for (const route of ["/login", "/signup"]) {
+    await page.goto(route)
+    await expect(page.getByRole("heading")).toBeVisible()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBe(360)
+    await expect(page.getByRole("link")).toBeVisible()
+  }
+})

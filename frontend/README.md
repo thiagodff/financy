@@ -1,7 +1,8 @@
 # Financy Frontend
 
 Base criada com o template `react-ts` do Vite, sem metaframework.
-React, TypeScript, Tailwind CSS 4, Apollo Client/GraphQL e Lucide React.
+React, TypeScript, Tailwind CSS 4, Apollo Client/GraphQL, Zustand,
+React Router e Lucide React.
 ESLint e Prettier seguem a configuração do projeto de referência.
 
 ## Executar
@@ -14,9 +15,10 @@ cp .env.example .env
 npm run dev
 ```
 
-Preencha `VITE_BACKEND_URL` com a URL completa do endpoint GraphQL
-(por exemplo, `http://localhost:4000/graphql`). Quando vazia, o cliente usa
-`/graphql` na mesma origem. Nenhuma requisição é feita até executar uma operação.
+Com o backend rodando na porta 4000, deixe `VITE_BACKEND_URL` vazia:
+o Vite encaminha `/graphql` para `http://localhost:4000` durante o desenvolvimento.
+Para outro servidor, preencha a variável com a URL completa do endpoint GraphQL.
+Em produção, configure a variável no build ou encaminhe `/graphql` no servidor de hospedagem.
 
 ## Estrutura
 
@@ -29,17 +31,40 @@ src/
     apollo.ts              # Cliente GraphQL
     mutations/
     queries/
-  pages/
-  stores/
-  types/
-  App.tsx                  # Raiz vazia, sem telas por enquanto
+  pages/Auth/              # Login, Cadastro e composição compartilhada
+  stores/auth.ts           # Sessão e ações de autenticação com Zustand
+  types/auth.ts            # Contrato das mutations e usuário
+  App.tsx                  # Rotas públicas e sessão autenticada
   index.css                # Tailwind, paleta e fonte Inter local
   main.tsx                 # StrictMode e ApolloProvider
 ```
 
 O alias `@/` aponta para `src/` no Vite e no TypeScript.
-Os componentes do Style Guide estão disponíveis sem adicionar telas à aplicação.
 Não há Theme Provider.
+
+## Autenticação
+
+- `/login`: e-mail, senha, mostrar/ocultar senha e “Lembrar-me”.
+- `/signup`: nome completo, e-mail e senha com no mínimo 8 caracteres.
+- `/`: exige sessão; por enquanto mostra o usuário conectado e permite sair,
+  até a implementação do dashboard.
+
+As telas seguem a página Projeto do Figma e os prints fornecidos. A organização
+segue o frontend de referência em `tech-developer/expansao-de-habilidades/graphql`:
+mutations em `lib/graphql/mutations`, ações na store e telas em `pages/Auth`.
+Os formulários usam os componentes do Style Guide já existentes.
+
+`login` e `register` usam os inputs de `backend/schema.graphql`. O Apollo envia
+o **token de acesso** em `Authorization: Bearer ...`, separadamente do refresh token.
+Sem “Lembrar-me”, a sessão fica no `sessionStorage`; com a opção marcada,
+fica no `localStorage`. Senhas não são persistidas. Sair remove a sessão e limpa
+o cache do Apollo. Sessões expiradas retornam ao login.
+
+O backend emite acesso de 15 minutos e refresh token de 1 dia, mas ainda não
+oferece uma mutation de renovação. Por isso, “Lembrar-me” preserva a sessão entre
+aberturas do navegador apenas enquanto o token de acesso estiver válido.
+“Recuperar senha” informa a indisponibilidade, pois o backend ainda não expõe
+essa operação. Os erros conhecidos de autenticação são apresentados em português.
 
 ## Estilos e assets
 
@@ -82,7 +107,8 @@ Importe de `@/components/<nome-do-arquivo>`:
 Foco e hover são estados reais do navegador. Campos aceitam valores controlados
 ou `defaultValue`; o Select aceita `onValueChange`. Ícones opcionais recebem o
 componente importado de `lucide-react`. Os componentes preservam `ref` e props
-HTML nos elementos correspondentes.
+HTML nos elementos correspondentes. O Input também aceita `rightAction` para
+um controle interativo à direita, como o botão de mostrar/ocultar senha.
 
 ### Testes no navegador
 
@@ -96,3 +122,7 @@ Com o Vite em execução, abra `/tests/fixtures/index.html?component=input`
 (também: `label-button`, `icon-button`, `link`, `pagination-button`, `tag`, `type`).
 O Playwright usa a porta 5174; para usar um Chromium já instalado, defina
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
+`tests/auth.spec.ts` valida layout desktop, adaptação mobile, navegação,
+visibilidade de senha, validação, mutations, erros, persistência, expiração e logout.
+As respostas GraphQL nesses testes são simuladas para execução independente do backend.
