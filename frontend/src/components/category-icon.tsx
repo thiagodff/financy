@@ -1,42 +1,7 @@
-import {
-  BriefcaseBusiness,
-  CarFront,
-  CircleHelp,
-  Gift,
-  HeartPulse,
-  House,
-  PiggyBank,
-  Plane,
-  ShoppingCart,
-  Tags,
-  Ticket,
-  ToolCase,
-  Utensils,
-  Wallet,
-  Zap,
-} from "lucide-react"
+import { CircleHelp } from "lucide-react"
+import { categoryIcons, normalizeCategoryIcon } from "@/lib/category-icons"
 import { cn } from "@/lib/utils"
 import { categoryPalette, getCategoryColor } from "@/lib/categories"
-
-const icons = {
-  briefcasebusiness: BriefcaseBusiness,
-  carfront: CarFront,
-  car: CarFront,
-  gift: Gift,
-  heartpulse: HeartPulse,
-  house: House,
-  home: House,
-  piggybank: PiggyBank,
-  plane: Plane,
-  shoppingcart: ShoppingCart,
-  tags: Tags,
-  ticket: Ticket,
-  toolcase: ToolCase,
-  toolbox: ToolCase,
-  utensils: Utensils,
-  wallet: Wallet,
-  zap: Zap,
-}
 
 export function CategoryIcon({
   icon,
@@ -47,12 +12,7 @@ export function CategoryIcon({
   color?: string
   variant?: "boxed" | "plain"
 }) {
-  const name =
-    icon
-      ?.replace(/^Icon\//i, "")
-      .replace(/[^a-z]/gi, "")
-      .toLowerCase() ?? ""
-  const Icon = icons[name as keyof typeof icons] ?? CircleHelp
+  const Icon = categoryIcons[normalizeCategoryIcon(icon ?? "")] ?? CircleHelp
   return (
     <span
       aria-hidden

@@ -6,8 +6,10 @@ import { TransactionRow } from "./TransactionRow"
 
 export function RecentTransactions({
   transactions,
+  onCreate,
 }: {
   transactions: Transaction[]
+  onCreate: () => void
 }) {
   const recent = [...transactions]
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
@@ -48,7 +50,11 @@ export function RecentTransactions({
         </p>
       )}
       <div className="flex justify-center border-t border-gray-200 p-5">
-        <DashboardAction>
+        <DashboardAction
+          disabled={false}
+          title="Nova transação"
+          onClick={onCreate}
+        >
           <Plus aria-hidden />
           Nova transação
         </DashboardAction>

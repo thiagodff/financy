@@ -1,6 +1,7 @@
 import { useQuery } from "@apollo/client/react"
 import { useState } from "react"
 import { DeleteConfirmation } from "@/components/delete-confirmation"
+import { CategoryModal } from "@/components/category-modal"
 import { deleteEntity } from "@/lib/delete-entity"
 import type { Category } from "@/types/finance"
 import { Plus } from "lucide-react"
@@ -11,7 +12,8 @@ import { CategoryStats } from "./components/CategoryStats"
 
 export function Categories() {
   const [selected, setSelected] = useState<Category | null>(null)
-  const [deleted, setDeleted] = useState(false)
+  const [notice, setNotice] = useState("")
+  const [editor, setEditor] = useState<{ category?: Category } | null>(null)
   const { data, loading, error, refetch } = useQuery(GET_CATEGORIES, {
     fetchPolicy: "network-only",
   })
@@ -28,16 +30,17 @@ export function Categories() {
         <LabelButton
           size="sm"
           icon={Plus}
-          disabled
-          title="Disponível em breve"
-          className="disabled:opacity-100"
+          onClick={() => {
+            setNotice("")
+            setEditor({})
+          }}
         >
           Nova categoria
         </LabelButton>
       </div>
-      {deleted && (
+      {notice && (
         <p role="status" className="text-sm text-brand-base">
-          Categoria excluída com sucesso.
+          {notice}
         </p>
       )}
       {loading && !data ? (
@@ -89,8 +92,12 @@ export function Categories() {
                     key={category.id}
                     category={category}
                     onDelete={(category) => {
-                      setDeleted(false)
+                      setNotice("")
                       setSelected(category)
+                    }}
+                    onEdit={(category) => {
+                      setNotice("")
+                      setEditor({ category })
                     }}
                   />
                 ))}
@@ -110,9 +117,15 @@ export function Categories() {
         onConfirm={async () => {
           if (selected) {
             await deleteEntity("category", selected.id)
-            setDeleted(true)
+            setNotice("Categoria excluída com sucesso.")
           }
         }}
+      />
+      <CategoryModal
+        open={editor !== null}
+        category={editor?.category}
+        onClose={() => setEditor(null)}
+        onSaved={() => setNotice("Categoria salva com sucesso.")}
       />
     </main>
   )

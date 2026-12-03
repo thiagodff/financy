@@ -19,6 +19,7 @@ type FieldProps = {
   leftIcon?: LucideIcon
   rightIcon?: LucideIcon
   rightAction?: ReactNode
+  leftAdornment?: ReactNode
   className?: string
 }
 
@@ -51,6 +52,7 @@ export function Input({
   leftIcon: LeftIcon,
   rightIcon: RightIcon,
   rightAction,
+  leftAdornment,
   className,
   ...props
 }: InputProps) {
@@ -131,6 +133,7 @@ export function Input({
           LeftIcon={LeftIcon}
           RightIcon={RightIcon}
           rightAction={rightAction}
+          leftAdornment={leftAdornment}
         />
       )}
       {message && (
@@ -148,6 +151,7 @@ function TextControl({
   LeftIcon,
   RightIcon,
   rightAction,
+  leftAdornment,
   disabled,
   placeholder,
   variant,
@@ -158,6 +162,7 @@ function TextControl({
   LeftIcon?: LucideIcon
   RightIcon?: LucideIcon
   rightAction?: ReactNode
+  leftAdornment?: ReactNode
 }) {
   return (
     <div
@@ -168,6 +173,7 @@ function TextControl({
       className="flex h-12 w-full items-center gap-3 rounded-lg border border-gray-300 bg-white px-[13px] text-gray-800 focus-within:text-brand-base has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-base/30 has-[input:placeholder-shown]:not-focus-within:not-data-[invalid=true]:text-gray-400 data-[disabled=true]:text-black data-[disabled=true]:opacity-50 data-[invalid=true]:text-danger"
     >
       {LeftIcon && <LeftIcon aria-hidden className="size-4 shrink-0" />}
+      {leftAdornment}
       <InputPrimitive
         {...props}
         disabled={disabled}

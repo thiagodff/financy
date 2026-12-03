@@ -14,11 +14,13 @@ export function TransactionTable({
   loading,
   onPageChange,
   onDelete,
+  onEdit,
 }: {
   result?: TransactionsPage
   loading: boolean
   onPageChange: (page: number) => void
   onDelete: (transaction: Transaction) => void
+  onEdit: (transaction: Transaction) => void
 }) {
   const count = result?.totalCount ?? 0
   const page = result?.page ?? 1
@@ -131,9 +133,7 @@ export function TransactionTable({
                       <IconButton
                         icon={SquarePen}
                         aria-label={`Editar ${transaction.description}`}
-                        disabled
-                        title="Disponível em breve"
-                        className="disabled:opacity-100"
+                        onClick={() => onEdit(transaction)}
                       />
                     </div>
                   </td>

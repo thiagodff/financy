@@ -96,13 +96,13 @@ test("categories match requested spacing, real totals and alphabetical cards", a
   ).toContainText("1 item")
   await expect(
     food.getByRole("button", { name: "Editar Alimentação" })
-  ).toBeDisabled()
+  ).toBeEnabled()
   await expect(
     food.getByRole("button", { name: "Excluir Alimentação" })
   ).toBeEnabled()
   await expect(
     page.getByRole("button", { name: "Nova categoria" })
-  ).toBeDisabled()
+  ).toBeEnabled()
   await expect(
     page.getByRole("link", { name: "Categorias", exact: true })
   ).toHaveAttribute("aria-current", "page")

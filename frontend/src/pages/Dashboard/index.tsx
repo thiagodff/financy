@@ -1,4 +1,6 @@
 import { useQuery } from "@apollo/client/react"
+import { useState } from "react"
+import { TransactionModal } from "@/components/transaction-modal"
 import { CircleArrowDown, CircleArrowUp, Wallet } from "lucide-react"
 import { LabelButton } from "@/components/label-button"
 import { GET_DASHBOARD } from "@/lib/graphql/queries/Dashboard"
@@ -8,6 +10,7 @@ import { RecentTransactions } from "./components/RecentTransactions"
 import { CategoryOverview } from "./components/CategoryOverview"
 
 export function Dashboard() {
+  const [creating, setCreating] = useState(false)
   const { data, loading, error, refetch } = useQuery(GET_DASHBOARD, {
     fetchPolicy: "network-only",
   })
@@ -50,13 +53,20 @@ export function Dashboard() {
           </LabelButton>
         </div>
       ) : (
-        <DashboardContent data={data} />
+        <DashboardContent data={data} onCreate={() => setCreating(true)} />
       )}
+      <TransactionModal open={creating} onClose={() => setCreating(false)} />
     </main>
   )
 }
 
-function DashboardContent({ data }: { data: DashboardData }) {
+function DashboardContent({
+  data,
+  onCreate,
+}: {
+  data: DashboardData
+  onCreate: () => void
+}) {
   const summary = data.getTransactionsSummary
   return (
     <>
@@ -81,7 +91,10 @@ function DashboardContent({ data }: { data: DashboardData }) {
         />
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-3">
-        <RecentTransactions transactions={data.getTransactions.items} />
+        <RecentTransactions
+          transactions={data.getTransactions.items}
+          onCreate={onCreate}
+        />
         <CategoryOverview categories={data.getCategories} />
       </div>
     </>

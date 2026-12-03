@@ -8,9 +8,11 @@ import type { Category } from "@/types/finance"
 export function CategoryCard({
   category,
   onDelete,
+  onEdit,
 }: {
   category: Category
   onDelete: (category: Category) => void
+  onEdit: (category: Category) => void
 }) {
   const count = category.transactionsCount ?? 0
 
@@ -31,9 +33,7 @@ export function CategoryCard({
           <IconButton
             aria-label={`Editar ${category.title}`}
             icon={SquarePen}
-            disabled
-            title="Disponível em breve"
-            className="disabled:opacity-100"
+            onClick={() => onEdit(category)}
           />
         </div>
       </div>

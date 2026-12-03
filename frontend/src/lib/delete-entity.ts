@@ -1,4 +1,5 @@
 import { apolloClient } from "@/lib/graphql/apollo"
+import { refreshFinance } from "@/lib/refresh-finance"
 import {
   DELETE_CATEGORY,
   DELETE_TRANSACTION,
@@ -23,12 +24,5 @@ export async function deleteEntity(
           })
         ).data?.deleteCategory
   if (!deleted) throw new Error("Deletion failed")
-  apolloClient.cache.evict({ id: "ROOT_QUERY", fieldName: "getTransactions" })
-  apolloClient.cache.evict({
-    id: "ROOT_QUERY",
-    fieldName: "getTransactionsSummary",
-  })
-  apolloClient.cache.evict({ id: "ROOT_QUERY", fieldName: "getCategories" })
-  apolloClient.cache.gc()
-  void apolloClient.refetchQueries({ include: "active" }).catch(() => {})
+  refreshFinance()
 }

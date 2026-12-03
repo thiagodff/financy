@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useQuery } from "@apollo/client/react"
 import { Plus, Search } from "lucide-react"
 import { DeleteConfirmation } from "@/components/delete-confirmation"
+import { TransactionModal } from "@/components/transaction-modal"
 import { Input } from "@/components/input"
 import { LabelButton } from "@/components/label-button"
 import { deleteEntity } from "@/lib/delete-entity"
@@ -24,7 +25,10 @@ export function Transactions() {
   })
   const [search, setSearch] = useState("")
   const [selected, setSelected] = useState<Transaction | null>(null)
-  const [deleted, setDeleted] = useState(false)
+  const [notice, setNotice] = useState("")
+  const [editor, setEditor] = useState<{ transaction?: Transaction } | null>(
+    null
+  )
   const options = useQuery(GET_CATEGORY_OPTIONS)
   const [year, month] = filters.period.split("-").map(Number)
   const filter: TransactionFilter = {
@@ -74,9 +78,10 @@ export function Transactions() {
         <LabelButton
           size="sm"
           icon={Plus}
-          disabled
-          title="Disponível em breve"
-          className="disabled:opacity-100"
+          onClick={() => {
+            setNotice("")
+            setEditor({})
+          }}
         >
           Nova transação
         </LabelButton>
@@ -145,9 +150,9 @@ export function Transactions() {
           </LabelButton>
         </div>
       )}
-      {deleted && (
+      {notice && (
         <p role="status" className="text-sm text-brand-base">
-          Transação excluída com sucesso.
+          {notice}
         </p>
       )}
       {error ? (
@@ -175,8 +180,12 @@ export function Transactions() {
             setFilters((previous) => ({ ...previous, page }))
           }
           onDelete={(transaction) => {
-            setDeleted(false)
+            setNotice("")
             setSelected(transaction)
+          }}
+          onEdit={(transaction) => {
+            setNotice("")
+            setEditor({ transaction })
           }}
         />
       )}
@@ -190,7 +199,16 @@ export function Transactions() {
           await deleteEntity("transaction", selected.id)
           if (data?.getTransactions.items.length === 1 && filters.page > 1)
             setFilters((previous) => ({ ...previous, page: previous.page - 1 }))
-          setDeleted(true)
+          setNotice("Transação excluída com sucesso.")
+        }}
+      />
+      <TransactionModal
+        open={editor !== null}
+        transaction={editor?.transaction}
+        onClose={() => setEditor(null)}
+        onSaved={() => {
+          setNotice("Transação salva com sucesso.")
+          setFilters((previous) => ({ ...previous, page: 1 }))
         }}
       />
     </main>

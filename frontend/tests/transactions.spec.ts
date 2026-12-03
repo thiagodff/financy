@@ -127,7 +127,7 @@ async function mockFinance(
   return state
 }
 
-test("transaction layout, server pagination and disabled future editing match the screen", async ({
+test("transaction layout, server pagination and actions match the screen", async ({
   page,
 }) => {
   const state = await mockFinance(page)
@@ -165,10 +165,10 @@ test("transaction layout, server pagination and disabled future editing match th
       name: "Editar Jantar no Restaurante",
       exact: true,
     })
-  ).toBeDisabled()
+  ).toBeEnabled()
   await expect(
     page.getByRole("button", { name: "Nova transação" })
-  ).toBeDisabled()
+  ).toBeEnabled()
   await page.getByRole("button", { name: "Página 3", exact: true }).click()
   await expect(
     page.getByText("21 a 27 | 27 resultados", { exact: true })
