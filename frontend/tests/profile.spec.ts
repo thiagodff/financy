@@ -66,6 +66,12 @@ test("profile matches dimensions and updates name, avatar and persisted session"
   let mutations = 0
   await page.route("**/graphql", async (route) => {
     const { operationName, variables } = route.request().postDataJSON()
+    if (operationName === "Dashboard") {
+      await route.fulfill({
+        json: { data: { getTransactions: [], getCategories: [] } },
+      })
+      return
+    }
     expect(route.request().headers().authorization).toMatch(/^Bearer header\./)
     if (operationName === "GetUser") {
       await route.fulfill({ json: { data: { getUser: currentUser } } })

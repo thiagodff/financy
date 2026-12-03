@@ -1,11 +1,11 @@
 import { useEffect } from "react"
-import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom"
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 import { Login } from "@/pages/Auth/Login"
 import { Signup } from "@/pages/Auth/Signup"
 import { Profile } from "@/pages/Profile"
+import { Dashboard } from "@/pages/Dashboard"
 import { Layout } from "@/components/Layout"
 import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
-import { LabelButton } from "@/components/label-button"
 import { useAuthStore } from "@/stores/auth"
 
 export default function App() {
@@ -37,24 +37,7 @@ export default function App() {
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
-            <Route
-              path="/"
-              element={
-                <main className="flex flex-col items-start gap-4 p-6 sm:p-12">
-                  <h1 className="text-xl font-semibold">
-                    Olá, {session?.user.name}
-                  </h1>
-                  <LabelButton
-                    variant="outline"
-                    render={<Link to="/profile" />}
-                    nativeButton={false}
-                    role="link"
-                  >
-                    Meu perfil
-                  </LabelButton>
-                </main>
-              }
-            />
+            <Route path="/" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
           </Route>
         </Route>

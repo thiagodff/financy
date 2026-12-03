@@ -70,6 +70,12 @@ for (const remember of [false, true]) {
   }) => {
     const auth = payload()
     await page.route("**/graphql", async (route) => {
+      if (route.request().postDataJSON().operationName === "Dashboard") {
+        await route.fulfill({
+          json: { data: { getTransactions: [], getCategories: [] } },
+        })
+        return
+      }
       if (route.request().postDataJSON().operationName === "GetUser") {
         await route.fulfill({ json: { data: { getUser: user } } })
         return
@@ -86,7 +92,7 @@ for (const remember of [false, true]) {
     if (remember) await page.getByLabel("Lembrar-me").check()
     await page.getByRole("button", { name: "Entrar", exact: true }).click()
     await expect(
-      page.getByRole("heading", { name: `Olá, ${user.name}` })
+      page.getByRole("heading", { name: "Dashboard", exact: true })
     ).toBeVisible()
     const saved = await page.evaluate(
       (remember) => ({
@@ -104,7 +110,7 @@ for (const remember of [false, true]) {
     expect(saved.other).toBeNull()
     await page.reload()
     await expect(
-      page.getByRole("heading", { name: `Olá, ${user.name}` })
+      page.getByRole("heading", { name: "Dashboard", exact: true })
     ).toBeVisible()
     await page.goto("/login")
     await expect(page).toHaveURL("/")
@@ -133,6 +139,12 @@ test("signup validates password length and submits RegisterInput", async ({
 }) => {
   let requests = 0
   await page.route("**/graphql", async (route) => {
+    if (route.request().postDataJSON().operationName === "Dashboard") {
+      await route.fulfill({
+        json: { data: { getTransactions: [], getCategories: [] } },
+      })
+      return
+    }
     requests++
     const request = route.request().postDataJSON()
     expect(request.operationName).toBe("Register")
@@ -152,7 +164,7 @@ test("signup validates password length and submits RegisterInput", async ({
   await page.getByLabel("Senha", { exact: true }).fill("senha1234")
   await page.getByRole("button", { name: "Cadastrar", exact: true }).click()
   await expect(
-    page.getByRole("heading", { name: `Olá, ${user.name}` })
+    page.getByRole("heading", { name: "Dashboard", exact: true })
   ).toBeVisible()
   expect(requests).toBe(1)
 })
