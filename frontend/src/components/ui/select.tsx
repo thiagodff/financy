@@ -48,7 +48,7 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon
         render={
-          <ChevronDownIcon className="pointer-events-none size-4 text-gray-700 group-data-open/select:rotate-180" />
+          <ChevronDownIcon className="pointer-events-none size-4 text-gray-700 group-data-[popup-open]/select:rotate-180" />
         }
       />
     </SelectPrimitive.Trigger>
@@ -88,11 +88,9 @@ function SelectContent({
           )}
           {...props}
         >
-          <SelectScrollUpButton />
           <SelectPrimitive.List className="flex flex-col gap-4">
             {children}
           </SelectPrimitive.List>
-          <SelectScrollDownButton />
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>
     </SelectPrimitive.Portal>

@@ -160,7 +160,7 @@ function TextControl({
       data-variant={variant ?? "text"}
       data-disabled={disabled || undefined}
       data-invalid={invalid || undefined}
-      className="flex h-12 w-full items-center gap-3 rounded-lg border border-gray-300 bg-white px-[13px] text-gray-800 focus-within:text-brand-base has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-base/30 has-[input:placeholder-shown]:text-gray-400 data-[disabled=true]:opacity-50 data-[invalid=true]:text-danger"
+      className="flex h-12 w-full items-center gap-3 rounded-lg border border-gray-300 bg-white px-[13px] text-gray-800 focus-within:text-brand-base has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-base/30 has-[input:placeholder-shown]:not-focus-within:not-data-[invalid=true]:text-gray-400 data-[disabled=true]:text-black data-[disabled=true]:opacity-50 data-[invalid=true]:text-danger"
     >
       {LeftIcon && <LeftIcon aria-hidden className="size-4 shrink-0" />}
       <InputPrimitive

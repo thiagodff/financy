@@ -15,6 +15,8 @@ test("empty, filled, active, error and disabled match the guide", async ({
   await expect(empty).toHaveCSS("line-height", "18px")
   await expect(control.locator("svg")).toHaveCSS("color", "rgb(156, 163, 175)")
   await expect(empty).toHaveAccessibleDescription("Helper")
+  await empty.focus()
+  await expect(control.locator("svg")).toHaveCSS("color", "rgb(31, 111, 67)")
   await empty.fill("Typed text")
   await expect(empty).toHaveValue("Typed text")
   await expect(page.getByText("Empty", { exact: true })).toHaveCSS(
@@ -58,6 +60,10 @@ test("select opens with keyboard, exposes check and updates selection", async ({
   await select.focus()
   await page.keyboard.press("ArrowDown")
   await expect(select).toHaveAttribute("aria-expanded", "true")
+  await expect(select.locator("svg").last()).toHaveCSS(
+    "transform",
+    "matrix(-1, 0, 0, -1, 0, 0)"
+  )
   await expect(page.getByRole("option", { name: "Option 1" })).toHaveAttribute(
     "aria-selected",
     "true"
