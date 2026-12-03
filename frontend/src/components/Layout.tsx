@@ -5,7 +5,11 @@ export function Layout() {
   return (
     <>
       <Header />
-      <Outlet />
+      <div className="px-4 sm:px-12">
+        <div className="mx-auto w-full max-w-[1184px]">
+          <Outlet />
+        </div>
+      </div>
     </>
   )
 }

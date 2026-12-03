@@ -52,7 +52,10 @@ Não há Theme Provider.
 - `/profile`: exige sessão; consulta os dados, altera o nome e permite sair da conta.
 
 As rotas privadas compartilham `ProtectedRoute` e `Layout`, com um `Header`
-de 69px. Acesso sem sessão redireciona para `/login`, preservando o destino
+de 69px. O Header ocupa toda a largura da tela. O conteúdo das páginas é
+centralizado e limitado a 1184px, com margens laterais mínimas de 48px no
+desktop e 16px no mobile, definidas no `Layout` compartilhado.
+Acesso sem sessão redireciona para `/login`, preservando o destino
 para o retorno após autenticação. Respostas `Unauthorized`, `UNAUTHENTICATED`
 e HTTP 401 encerram a sessão e redirecionam para o login.
 

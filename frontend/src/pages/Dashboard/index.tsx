@@ -16,7 +16,7 @@ export function Dashboard() {
   })
 
   return (
-    <main className="flex flex-col gap-6 px-4 py-12 sm:px-12">
+    <main className="flex flex-col gap-6 py-12">
       <h1 className="sr-only">Dashboard</h1>
       {loading && !data ? (
         <>

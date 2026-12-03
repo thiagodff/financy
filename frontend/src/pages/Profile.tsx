@@ -68,7 +68,7 @@ export function Profile() {
   if (!user) return null
 
   return (
-    <main className="flex min-h-[calc(100dvh-69px)] justify-center px-4 py-8 sm:p-12">
+    <main className="flex min-h-[calc(100dvh-69px)] justify-center py-8 sm:py-12">
       <section
         aria-label="Perfil do usuário"
         className="flex h-fit w-full max-w-md flex-col gap-8 rounded-xl border border-gray-200 bg-white p-8"
