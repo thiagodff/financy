@@ -34,6 +34,7 @@ src/
   pages/Auth/              # Login, Cadastro e composição compartilhada
   pages/Dashboard/         # Resumo financeiro, transações recentes e categorias
   pages/Categories/        # Indicadores e grid de categorias
+  pages/Transactions/      # Filtros, tabela e paginação de transações
   pages/Profile.tsx        # Consulta e edição do perfil
   stores/auth.ts           # Sessão e ações de autenticação com Zustand
   types/auth.ts            # Contrato das mutations e usuário
@@ -52,6 +53,7 @@ Não há Theme Provider.
 - `/`: Dashboard com resumo financeiro, transações recentes e categorias.
 - `/profile`: exige sessão; consulta os dados, altera o nome e permite sair da conta.
 - `/categories`: exige sessão; indicadores e listagem das categorias.
+- `/transactions`: exige sessão; filtros, listagem paginada e exclusão de transações.
 
 As rotas privadas compartilham `ProtectedRoute` e `Layout`, com um `Header`
 de 69px. O Header ocupa toda a largura da tela. O conteúdo das páginas é
@@ -64,13 +66,39 @@ e HTTP 401 encerram a sessão e redirecionam para o login.
 O perfil usa `getUser` e `updateUser` do backend. O nome salvo é sincronizado
 com a store persistida, o cache GraphQL e as iniciais dos avatares. O e-mail
 é somente leitura. O cartão tem largura máxima de 448px e padding de 32px.
-O avatar do Header abre o perfil e o link Categorias abre `/categories`.
-Transações está indicada como “Em breve” enquanto a página não for implementada.
+O avatar do Header abre o perfil. Os links Transações e Categorias abrem
+`/transactions` e `/categories`.
+
+## Transações
+
+`Transactions` usa a paginação do backend (`items`, `page`, `pageSize`,
+`totalCount`, `totalPages`), com 10 itens por página. A busca por descrição
+tem debounce de 300ms; tipo, categoria e período são enviados ao servidor.
+Qualquer alteração de filtro retorna à primeira página.
+
+O período inicial é o mês atual em UTC. O seletor oferece os últimos 36 meses
+e “Todos os períodos” para consultar todo o histórico. `CategoryOptions`
+carrega as categorias do filtro independentemente da consulta da tabela.
+Controles de paginação são limitados às páginas existentes e usam reticências
+quando necessário. A tabela pode ser rolada horizontalmente em telas menores.
+
+O título começa 48px abaixo do Header, com 32px até os filtros e outros 32px
+até a tabela. Os filtros e o rodapé usam padding de 24px. “Nova transação”
+e editar ficam visíveis e desabilitados, aguardando o modal compartilhado de
+criação/edição que será implementado depois.
+
+`DeleteConfirmation` é compartilhado entre a tabela e os cards de categoria.
+O foco inicial fica em Cancelar; a requisição só acontece após confirmar.
+Durante a exclusão, os botões e o fechamento ficam bloqueados; erros mantêm
+o modal aberto para nova tentativa. Excluir uma categoria preserva suas
+transações, deixando-as sem categoria (`onDelete: SetNull` no backend).
+Após sucesso, as consultas financeiras são invalidadas e atualizadas.
+Ao apagar o único item da última página, a tabela retorna à página anterior.
 
 ## Categorias
 
 A operação `Categories` consulta as categorias, suas descrições e contagens,
-além dos IDs das transações para o total geral, incluindo transações sem categoria.
+além de `getTransactions.totalCount` para o total geral, incluindo transações sem categoria.
 A categoria mais utilizada considera a maior contagem de itens; em caso de empate,
 usa a ordem alfabética. Sem categorias utilizadas, o indicador mostra “Nenhuma”.
 O grid exibe todas as categorias em ordem alfabética, com até quatro colunas.
@@ -79,14 +107,16 @@ O título começa 48px abaixo do Header. Há 32px entre o cabeçalho da página 
 indicadores e mais 32px até a listagem. Os cards usam padding de 24px e o grid
 de categorias tem gap de 16px. O limite de conteúdo continua em 1184px.
 
-“Nova categoria”, editar e excluir ficam visíveis e desabilitados nesta etapa;
-os modais e ações serão implementados depois. “Gerenciar” no Dashboard já navega
+“Nova categoria” e editar ficam visíveis e desabilitados nesta etapa.
+Excluir usa a confirmação compartilhada com Transações. “Gerenciar” no Dashboard navega
 para a tela de categorias. Contas sem dados mostram indicadores zerados e lista vazia.
 
 ## Dashboard
 
 O Dashboard consulta `getTransactions` e `getCategories` com a operação
-`Dashboard`. O saldo total soma entradas e subtrai saídas de todo o histórico;
+`Dashboard`. A consulta percorre todas as páginas de até 100 itens antes de
+exibir o resumo, para não truncar os valores após a paginação do backend.
+O saldo total soma entradas e subtrai saídas de todo o histórico;
 receitas e despesas do mês consideram o mês e ano atuais em UTC, seguindo
 os intervalos de datas usados pelo backend. Os cálculos somam centavos para
 evitar erros de ponto flutuante. Valores são formatados em reais e datas em `dd/MM/aa`.
@@ -103,8 +133,8 @@ No desktop, cada linha de transação tem 80px de altura e 20px de padding
 horizontal, com conteúdo centralizado na vertical. A descrição e a data têm
 2px de distância e a coluna de categoria tem 160px de largura.
 
-Conforme o escopo desta etapa, “Nova transação” e “Ver todas”
-ficam visíveis e desabilitados. “Gerenciar” abre a tela de categorias.
+Conforme o escopo desta etapa, “Nova transação” fica visível e desabilitado.
+“Ver todas” abre Transações e “Gerenciar” abre Categorias.
 O cadastro de transações será feito depois por um modal
 compartilhado entre Dashboard e Transações. Nenhum dado demonstrativo é exibido
 na aplicação: uma conta sem registros mostra totais zerados e listas vazias.
@@ -200,3 +230,9 @@ carregamento, erro e nova tentativa, estados vazios, fallbacks e responsividade.
 `tests/categories.spec.ts` cobre navegação protegida, indicadores, ordenação,
 contagens, descrições, espaçamentos, carregamento, recuperação de erros,
 estados vazios e layout em mobile, tablet e 4K.
+
+`tests/transactions.spec.ts` cobre paginação do servidor, filtros combinados,
+busca, confirmação e cancelamento de exclusão, foco, erros e novas tentativas,
+prevenção de duplicações, exclusão do último item da página, reutilização da
+confirmação em categorias e preservação das transações. O teste de Dashboard
+também verifica um histórico com mais de 100 registros e falha em uma página intermediária.
