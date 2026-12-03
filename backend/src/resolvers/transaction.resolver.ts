@@ -1,10 +1,10 @@
-import { Arg, FieldResolver, Mutation, Query, Resolver, Root, UseMiddleware } from "type-graphql"
+import { Arg, FieldResolver, Int, Mutation, Query, Resolver, Root, UseMiddleware } from "type-graphql"
 import {
   CreateTransactionInput,
   ListTransactionsFilterInput,
   UpdateTransactionInput,
 } from "../dtos/input/transaction.input"
-import { TransactionsOutput } from "../dtos/output/transaction.output"
+import { TransactionsOutput, TransactionsSummaryOutput } from "../dtos/output/transaction.output"
 import { User } from "../generated/prisma/client"
 import { GqlUser } from "../graphql/decorators/user.decorator"
 import { isAuth } from "../middlewares/auth.middleware"
@@ -36,6 +36,15 @@ export class TransactionResolver {
     @Arg('filter', () => ListTransactionsFilterInput, { nullable: true }) filter?: ListTransactionsFilterInput
   ): Promise<TransactionsOutput> {
     return this.transactionService.getTransactions(user.id, filter)
+  }
+
+  @Query(() => TransactionsSummaryOutput)
+  async getTransactionsSummary(
+    @GqlUser() user: User,
+    @Arg('month', () => Int, { nullable: true }) month?: number,
+    @Arg('year', () => Int, { nullable: true }) year?: number
+  ): Promise<TransactionsSummaryOutput> {
+    return this.transactionService.getTransactionsSummary(user.id, month, year)
   }
 
   @Query(() => TransactionModel)

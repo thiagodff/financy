@@ -116,6 +116,43 @@ export class TransactionService {
     }
   }
 
+  async getTransactionsSummary(userId: string, month?: number, year?: number) {
+    const now = new Date()
+    const targetMonth = month ?? now.getUTCMonth() + 1
+    const targetYear = year ?? now.getUTCFullYear()
+    const monthRange = this.buildDateRange(targetMonth, targetYear)
+
+    const [allIncome, allExpense, monthIncome, monthExpense] = await prisma.$transaction([
+      prisma.transaction.aggregate({
+        where: { userId, type: "income" },
+        _sum: { amount: true },
+      }),
+      prisma.transaction.aggregate({
+        where: { userId, type: "expense" },
+        _sum: { amount: true },
+      }),
+      prisma.transaction.aggregate({
+        where: { userId, type: "income", date: monthRange },
+        _sum: { amount: true },
+      }),
+      prisma.transaction.aggregate({
+        where: { userId, type: "expense", date: monthRange },
+        _sum: { amount: true },
+      }),
+    ])
+
+    const totalIncome = allIncome._sum.amount ?? 0
+    const totalExpense = allExpense._sum.amount ?? 0
+    const monthlyIncome = monthIncome._sum.amount ?? 0
+    const monthlyExpense = monthExpense._sum.amount ?? 0
+
+    return {
+      balance: this.roundCurrency(totalIncome - totalExpense),
+      monthlyIncome: this.roundCurrency(monthlyIncome),
+      monthlyExpense: this.roundCurrency(monthlyExpense),
+    }
+  }
+
   async updateTransaction(id: string, data: UpdateTransactionInput, userId: string) {
     if (data.amount !== undefined && data.amount <= 0) {
       throw new Error("Amount must be greater than zero")
@@ -190,7 +227,7 @@ export class TransactionService {
       _sum: { amount: true },
     })
 
-    return result._sum.amount ?? 0
+    return this.roundCurrency(result._sum.amount ?? 0)
   }
 
   private findByIdempotencyKey(
@@ -237,5 +274,9 @@ export class TransactionService {
       gte: new Date(Date.UTC(year, month - 1, 1)),
       lt: new Date(Date.UTC(year, month, 1)),
     }
+  }
+
+  private roundCurrency(value: number): number {
+    return Number(value.toFixed(2))
   }
 }

@@ -1,4 +1,4 @@
-import { Field, Int, ObjectType } from "type-graphql"
+import { Field, Float, Int, ObjectType } from "type-graphql"
 import { TransactionModel } from "../../models/transaction.model"
 
 @ObjectType()
@@ -17,4 +17,16 @@ export class TransactionsOutput {
 
   @Field(() => Int)
   totalPages!: number
+}
+
+@ObjectType()
+export class TransactionsSummaryOutput {
+  @Field(() => Float)
+  balance!: number
+
+  @Field(() => Float)
+  monthlyIncome!: number
+
+  @Field(() => Float)
+  monthlyExpense!: number
 }
