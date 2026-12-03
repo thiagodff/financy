@@ -5,7 +5,13 @@ import { Tag } from "@/components/tag"
 import { getCategoryColor } from "@/lib/categories"
 import type { Category } from "@/types/finance"
 
-export function CategoryCard({ category }: { category: Category }) {
+export function CategoryCard({
+  category,
+  onDelete,
+}: {
+  category: Category
+  onDelete: (category: Category) => void
+}) {
   const count = category.transactionsCount ?? 0
 
   return (
@@ -20,9 +26,7 @@ export function CategoryCard({ category }: { category: Category }) {
             aria-label={`Excluir ${category.title}`}
             icon={Trash2}
             variant="danger"
-            disabled
-            title="Disponível em breve"
-            className="disabled:opacity-100"
+            onClick={() => onDelete(category)}
           />
           <IconButton
             aria-label={`Editar ${category.title}`}

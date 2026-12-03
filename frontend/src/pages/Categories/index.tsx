@@ -1,4 +1,8 @@
 import { useQuery } from "@apollo/client/react"
+import { useState } from "react"
+import { DeleteConfirmation } from "@/components/delete-confirmation"
+import { deleteEntity } from "@/lib/delete-entity"
+import type { Category } from "@/types/finance"
 import { Plus } from "lucide-react"
 import { LabelButton } from "@/components/label-button"
 import { GET_CATEGORIES } from "@/lib/graphql/queries/Categories"
@@ -6,6 +10,8 @@ import { CategoryCard } from "./components/CategoryCard"
 import { CategoryStats } from "./components/CategoryStats"
 
 export function Categories() {
+  const [selected, setSelected] = useState<Category | null>(null)
+  const [deleted, setDeleted] = useState(false)
   const { data, loading, error, refetch } = useQuery(GET_CATEGORIES, {
     fetchPolicy: "network-only",
   })
@@ -29,6 +35,11 @@ export function Categories() {
           Nova categoria
         </LabelButton>
       </div>
+      {deleted && (
+        <p role="status" className="text-sm text-brand-base">
+          Categoria excluída com sucesso.
+        </p>
+      )}
       {loading && !data ? (
         <>
           <p role="status" className="sr-only">
@@ -74,7 +85,14 @@ export function Categories() {
               {[...data.getCategories]
                 .sort((a, b) => a.title.localeCompare(b.title, "pt-BR"))
                 .map((category) => (
-                  <CategoryCard key={category.id} category={category} />
+                  <CategoryCard
+                    key={category.id}
+                    category={category}
+                    onDelete={(category) => {
+                      setDeleted(false)
+                      setSelected(category)
+                    }}
+                  />
                 ))}
             </section>
           ) : (
@@ -84,6 +102,18 @@ export function Categories() {
           )}
         </>
       )}
+      <DeleteConfirmation
+        open={Boolean(selected)}
+        title="Excluir categoria?"
+        description={`Deseja excluir a categoria “${selected?.title ?? ""}”? As transações serão preservadas e ficarão sem categoria. Esta ação não pode ser desfeita.`}
+        onClose={() => setSelected(null)}
+        onConfirm={async () => {
+          if (selected) {
+            await deleteEntity("category", selected.id)
+            setDeleted(true)
+          }
+        }}
+      />
     </main>
   )
 }

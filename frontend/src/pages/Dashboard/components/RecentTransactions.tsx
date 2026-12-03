@@ -1,4 +1,5 @@
 import { ChevronRight, Plus } from "lucide-react"
+import { Link } from "react-router-dom"
 import type { Transaction } from "@/types/finance"
 import { DashboardAction } from "./DashboardAction"
 import { TransactionRow } from "./TransactionRow"
@@ -24,7 +25,13 @@ export function RecentTransactions({
         >
           Transações recentes
         </h2>
-        <DashboardAction>
+        <DashboardAction
+          disabled={false}
+          title="Ver todas as transações"
+          render={<Link to="/transactions" />}
+          nativeButton={false}
+          role="link"
+        >
           Ver todas
           <ChevronRight aria-hidden />
         </DashboardAction>

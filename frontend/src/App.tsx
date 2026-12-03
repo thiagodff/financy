@@ -5,6 +5,7 @@ import { Signup } from "@/pages/Auth/Signup"
 import { Profile } from "@/pages/Profile"
 import { Dashboard } from "@/pages/Dashboard"
 import { Categories } from "@/pages/Categories"
+import { Transactions } from "@/pages/Transactions"
 import { Layout } from "@/components/Layout"
 import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
 import { useAuthStore } from "@/stores/auth"
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/categories" element={<Categories />} />
+            <Route path="/transactions" element={<Transactions />} />
           </Route>
         </Route>
         <Route

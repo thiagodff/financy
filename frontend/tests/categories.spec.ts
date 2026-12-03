@@ -99,7 +99,7 @@ test("categories match requested spacing, real totals and alphabetical cards", a
   ).toBeDisabled()
   await expect(
     food.getByRole("button", { name: "Excluir Alimentação" })
-  ).toBeDisabled()
+  ).toBeEnabled()
   await expect(
     page.getByRole("button", { name: "Nova categoria" })
   ).toBeDisabled()
