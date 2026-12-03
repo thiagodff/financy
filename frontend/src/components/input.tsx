@@ -18,6 +18,7 @@ type FieldProps = {
   error?: boolean | ReactNode
   leftIcon?: LucideIcon
   rightIcon?: LucideIcon
+  rightAction?: ReactNode
   className?: string
 }
 
@@ -49,6 +50,7 @@ export function Input({
   error,
   leftIcon: LeftIcon,
   rightIcon: RightIcon,
+  rightAction,
   className,
   ...props
 }: InputProps) {
@@ -128,6 +130,7 @@ export function Input({
           invalid={invalid}
           LeftIcon={LeftIcon}
           RightIcon={RightIcon}
+          rightAction={rightAction}
         />
       )}
       {message && (
@@ -144,6 +147,7 @@ function TextControl({
   invalid,
   LeftIcon,
   RightIcon,
+  rightAction,
   disabled,
   placeholder,
   variant,
@@ -153,6 +157,7 @@ function TextControl({
   invalid: boolean
   LeftIcon?: LucideIcon
   RightIcon?: LucideIcon
+  rightAction?: ReactNode
 }) {
   return (
     <div
@@ -171,7 +176,8 @@ function TextControl({
         aria-describedby={describedBy}
         className="caret-brand-base"
       />
-      {RightIcon && <RightIcon aria-hidden className="size-4 shrink-0" />}
+      {rightAction ??
+        (RightIcon && <RightIcon aria-hidden className="size-4 shrink-0" />)}
     </div>
   )
 }
