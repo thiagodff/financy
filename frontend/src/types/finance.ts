@@ -18,8 +18,15 @@ export interface Transaction {
 }
 
 export interface DashboardData {
-  getTransactions: Transaction[]
+  getTransactions: Pick<TransactionsPage, "items">
   getCategories: Category[]
+  getTransactionsSummary: TransactionsSummary
+}
+
+export interface TransactionsSummary {
+  balance: number
+  monthlyIncome: number
+  monthlyExpense: number
 }
 
 export interface CategoriesData {
@@ -43,9 +50,4 @@ export interface TransactionFilter {
   categoryId?: string
   month?: number
   year?: number
-}
-
-export interface DashboardPageData {
-  getTransactions: TransactionsPage
-  getCategories: Category[]
 }

@@ -1,16 +1,14 @@
 import { gql, type TypedDocumentNode } from "@apollo/client"
-import type { DashboardPageData } from "@/types/finance"
+import type { DashboardData } from "@/types/finance"
 
-export const GET_DASHBOARD: TypedDocumentNode<
-  DashboardPageData,
-  { page: number }
-> = gql`
-  query Dashboard($page: Int!) {
-    getTransactions(filter: { page: $page, pageSize: 100 }) {
-      page
-      pageSize
-      totalCount
-      totalPages
+export const GET_DASHBOARD: TypedDocumentNode<DashboardData> = gql`
+  query Dashboard {
+    getTransactionsSummary {
+      balance
+      monthlyIncome
+      monthlyExpense
+    }
+    getTransactions(filter: { page: 1, pageSize: 5 }) {
       items {
         id
         description

@@ -73,11 +73,16 @@ test("profile matches dimensions and updates name, avatar and persisted session"
             getTransactions: {
               items: [],
               page: 1,
-              pageSize: 100,
+              pageSize: 5,
               totalCount: 0,
               totalPages: 0,
             },
             getCategories: [],
+            getTransactionsSummary: {
+              balance: 0,
+              monthlyIncome: 0,
+              monthlyExpense: 0,
+            },
           },
         },
       })

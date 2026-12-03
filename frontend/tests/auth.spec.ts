@@ -77,11 +77,16 @@ for (const remember of [false, true]) {
               getTransactions: {
                 items: [],
                 page: 1,
-                pageSize: 100,
+                pageSize: 5,
                 totalCount: 0,
                 totalPages: 0,
               },
               getCategories: [],
+              getTransactionsSummary: {
+                balance: 0,
+                monthlyIncome: 0,
+                monthlyExpense: 0,
+              },
             },
           },
         })
@@ -157,11 +162,16 @@ test("signup validates password length and submits RegisterInput", async ({
             getTransactions: {
               items: [],
               page: 1,
-              pageSize: 100,
+              pageSize: 5,
               totalCount: 0,
               totalPages: 0,
             },
             getCategories: [],
+            getTransactionsSummary: {
+              balance: 0,
+              monthlyIncome: 0,
+              monthlyExpense: 0,
+            },
           },
         },
       })

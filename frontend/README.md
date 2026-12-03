@@ -113,13 +113,13 @@ para a tela de categorias. Contas sem dados mostram indicadores zerados e lista 
 
 ## Dashboard
 
-O Dashboard consulta `getTransactions` e `getCategories` com a operação
-`Dashboard`. A consulta percorre todas as páginas de até 100 itens antes de
-exibir o resumo, para não truncar os valores após a paginação do backend.
-O saldo total soma entradas e subtrai saídas de todo o histórico;
-receitas e despesas do mês consideram o mês e ano atuais em UTC, seguindo
-os intervalos de datas usados pelo backend. Os cálculos somam centavos para
-evitar erros de ponto flutuante. Valores são formatados em reais e datas em `dd/MM/aa`.
+O Dashboard consulta `getTransactionsSummary`, `getTransactions` e `getCategories`
+em uma única operação `Dashboard`. Os cards exibem diretamente `balance`,
+`monthlyIncome` e `monthlyExpense` retornados pelo backend. Sem informar mês e
+ano, o resumo usa o mês atual em UTC no servidor, com saldo de todo o histórico.
+O frontend não recalcula os totais nem percorre o histórico de transações.
+`getTransactions` solicita somente a primeira página de cinco itens para a lista
+de transações recentes. Valores são formatados em reais e datas em `dd/MM/aa`.
 
 A tela mostra as cinco transações mais recentes e até cinco categorias na ordem
 retornada pelo backend. Contagens e valores por categoria vêm dos campos
@@ -224,7 +224,7 @@ layout e edição do perfil, validação, carregamento e novas tentativas,
 sessão rejeitada pelo servidor, expiração, logout e adaptação mobile.
 
 `tests/dashboard.spec.ts` cobre os espaçamentos, dados da API, ordenação e limite
-das transações recentes, totais, limites de mês/ano, precisão em centavos,
+das transações recentes, valores do resumo retornado pelo backend,
 carregamento, erro e nova tentativa, estados vazios, fallbacks e responsividade.
 
 `tests/categories.spec.ts` cobre navegação protegida, indicadores, ordenação,
@@ -235,4 +235,5 @@ estados vazios e layout em mobile, tablet e 4K.
 busca, confirmação e cancelamento de exclusão, foco, erros e novas tentativas,
 prevenção de duplicações, exclusão do último item da página, reutilização da
 confirmação em categorias e preservação das transações. O teste de Dashboard
-também verifica um histórico com mais de 100 registros e falha em uma página intermediária.
+também garante que os totais vêm do resumo da API, independentemente dos valores
+da lista recente, e que apenas uma página de cinco transações é solicitada.

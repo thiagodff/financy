@@ -1,10 +1,9 @@
 import { test, expect, type Page } from "@playwright/test"
-import { dashboardData, dashboardResponse } from "./fixtures/dashboard-data"
 import {
-  summarizeTransactions,
-  formatTransactionDate,
-} from "../src/lib/finance"
-import type { DashboardData } from "../src/types/finance"
+  dashboardData,
+  dashboardResponse,
+  type DashboardFixture,
+} from "./fixtures/dashboard-data"
 
 async function seedSession(page: Page) {
   await page.addInitScript(() => {
@@ -31,7 +30,10 @@ async function seedSession(page: Page) {
   })
 }
 
-async function mockDashboard(page: Page, data: DashboardData = dashboardData) {
+async function mockDashboard(
+  page: Page,
+  data: DashboardFixture = dashboardData
+) {
   await page.clock.install({ time: new Date("2025-12-05T12:00:00Z") })
   await seedSession(page)
   await page.route("**/graphql", async (route) => {
@@ -165,7 +167,7 @@ test("loading never masquerades as zero totals and failures can be retried", asy
 test("uncategorized items and unknown category metadata have safe fallbacks", async ({
   page,
 }) => {
-  const data: DashboardData = {
+  const data: DashboardFixture = {
     getTransactions: [{ ...dashboardData.getTransactions[0], category: null }],
     getCategories: [
       {
@@ -215,98 +217,44 @@ test("dashboard reflows without horizontal scrolling on mobile and tablet", asyn
   }
 })
 
-test("summary uses cents, complete history and the correct UTC month and year", () => {
-  const base = { ...dashboardData.getTransactions[0], category: null }
-  const entries = [
-    {
-      ...base,
-      id: "1",
-      amount: 0.1,
-      type: "income" as const,
-      date: "2025-12-01T00:00:00Z",
-    },
-    {
-      ...base,
-      id: "2",
-      amount: 0.2,
-      type: "income" as const,
-      date: "2025-12-31T23:59:59Z",
-    },
-    {
-      ...base,
-      id: "3",
-      amount: 0.4,
-      type: "expense" as const,
-      date: "2024-12-01T00:00:00Z",
-    },
-    {
-      ...base,
-      id: "4",
-      amount: 0.5,
-      type: "expense" as const,
-      date: "2025-11-30T23:59:59Z",
-    },
-    {
-      ...base,
-      id: "5",
-      amount: 0.1,
-      type: "expense" as const,
-      date: "2026-01-01T00:00:00Z",
-    },
-  ]
-  expect(
-    summarizeTransactions(entries, new Date("2025-12-05T12:00:00Z"))
-  ).toEqual({ balance: -0.7, income: 0.3, expense: 0 })
-  expect(formatTransactionDate("2025-12-01T00:00:00Z")).toBe("01/12/25")
-})
-
-test("dashboard loads every server page and retries without showing an incomplete balance", async ({
+test("dashboard uses server summary and requests only five recent transactions", async ({
   page,
 }) => {
-  await page.clock.install({ time: new Date("2025-12-05T12:00:00Z") })
   await seedSession(page)
-  let failSecondPage = true
-  const firstPage = Array.from({ length: 100 }, (_, index) => ({
-    ...dashboardData.getTransactions[0],
-    id: `entry-${index}`,
-    amount: 1,
-    type: "income",
-    date: "2025-12-01T00:00:00.000Z",
-  }))
+  let requests = 0
   await page.route("**/graphql", async (route) => {
-    const pageNumber = route.request().postDataJSON().variables.page
-    if (pageNumber === 2 && failSecondPage) return route.abort()
+    requests++
+    const request = route.request().postDataJSON()
+    expect(request.query).toContain("getTransactionsSummary")
+    expect(request.query).toContain("page: 1, pageSize: 5")
+    expect(request.query).not.toContain("$page")
     await route.fulfill({
       json: {
-        data: {
-          getCategories: [],
-          getTransactions: {
-            items:
-              pageNumber === 1
-                ? firstPage
-                : [{ ...firstPage[0], id: "last-entry", amount: 900 }],
-            page: pageNumber,
-            pageSize: 100,
-            totalCount: 101,
-            totalPages: 2,
+        data: dashboardResponse({
+          ...dashboardData,
+          getTransactionsSummary: {
+            balance: -9876.54,
+            monthlyIncome: 12000,
+            monthlyExpense: 25000,
           },
-        },
+        }),
       },
     })
   })
   await page.goto("/")
-  await expect(page.getByRole("alert")).toContainText(
-    "Não foi possível carregar o dashboard."
-  )
   await expect(
     page.getByRole("region", { name: "Saldo total", exact: true })
-  ).toHaveCount(0)
-  failSecondPage = false
-  await page.getByRole("button", { name: "Tentar novamente" }).click()
-  await expect(
-    page.getByRole("region", { name: "Saldo total", exact: true })
-  ).toContainText(/R\$\s1\.000,00/)
+  ).toContainText(/-R\$\s9\.876,54/)
   await expect(
     page.getByRole("region", { name: "Receitas do mês", exact: true })
-  ).toContainText(/R\$\s1\.000,00/)
+  ).toContainText(/R\$\s12\.000,00/)
+  await expect(
+    page.getByRole("region", { name: "Despesas do mês", exact: true })
+  ).toContainText(/R\$\s25\.000,00/)
+  await expect(
+    page
+      .getByRole("region", { name: "Transações recentes" })
+      .getByRole("listitem")
+  ).toHaveCount(5)
+  expect(requests).toBe(1)
 })

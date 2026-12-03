@@ -200,10 +200,15 @@ test("dashboard manage link opens categories and unauthenticated access redirect
             ? categoriesData
             : {
                 getCategories: [],
+                getTransactionsSummary: {
+                  balance: 0,
+                  monthlyIncome: 0,
+                  monthlyExpense: 0,
+                },
                 getTransactions: {
                   items: [],
                   page: 1,
-                  pageSize: 100,
+                  pageSize: 5,
                   totalCount: 0,
                   totalPages: 0,
                 },

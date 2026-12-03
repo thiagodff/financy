@@ -24,6 +24,10 @@ export async function deleteEntity(
         ).data?.deleteCategory
   if (!deleted) throw new Error("Deletion failed")
   apolloClient.cache.evict({ id: "ROOT_QUERY", fieldName: "getTransactions" })
+  apolloClient.cache.evict({
+    id: "ROOT_QUERY",
+    fieldName: "getTransactionsSummary",
+  })
   apolloClient.cache.evict({ id: "ROOT_QUERY", fieldName: "getCategories" })
   apolloClient.cache.gc()
   void apolloClient.refetchQueries({ include: "active" }).catch(() => {})

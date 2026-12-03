@@ -1,16 +1,16 @@
-import { useState } from "react"
+import { useQuery } from "@apollo/client/react"
 import { CircleArrowDown, CircleArrowUp, Wallet } from "lucide-react"
 import { LabelButton } from "@/components/label-button"
-import { useDashboard } from "./use-dashboard"
-import { summarizeTransactions } from "@/lib/finance"
+import { GET_DASHBOARD } from "@/lib/graphql/queries/Dashboard"
 import type { DashboardData } from "@/types/finance"
 import { SummaryCard } from "./components/SummaryCard"
 import { RecentTransactions } from "./components/RecentTransactions"
 import { CategoryOverview } from "./components/CategoryOverview"
 
 export function Dashboard() {
-  const [today] = useState(() => new Date())
-  const { data, loading, error, refetch } = useDashboard()
+  const { data, loading, error, refetch } = useQuery(GET_DASHBOARD, {
+    fetchPolicy: "network-only",
+  })
 
   return (
     <main className="flex flex-col gap-6 py-12">
@@ -50,20 +50,14 @@ export function Dashboard() {
           </LabelButton>
         </div>
       ) : (
-        <DashboardContent data={data} today={today} />
+        <DashboardContent data={data} />
       )}
     </main>
   )
 }
 
-function DashboardContent({
-  data,
-  today,
-}: {
-  data: DashboardData
-  today: Date
-}) {
-  const summary = summarizeTransactions(data.getTransactions, today)
+function DashboardContent({ data }: { data: DashboardData }) {
+  const summary = data.getTransactionsSummary
   return (
     <>
       <div className="grid gap-6 lg:grid-cols-3">
@@ -75,19 +69,19 @@ function DashboardContent({
         />
         <SummaryCard
           title="Receitas do mês"
-          value={summary.income}
+          value={summary.monthlyIncome}
           icon={CircleArrowUp}
           iconClassName="text-brand-base"
         />
         <SummaryCard
           title="Despesas do mês"
-          value={summary.expense}
+          value={summary.monthlyExpense}
           icon={CircleArrowDown}
           iconClassName="text-danger"
         />
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-3">
-        <RecentTransactions transactions={data.getTransactions} />
+        <RecentTransactions transactions={data.getTransactions.items} />
         <CategoryOverview categories={data.getCategories} />
       </div>
     </>

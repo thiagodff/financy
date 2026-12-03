@@ -1,6 +1,19 @@
 import type { DashboardData, Transaction } from "../../src/types/finance"
 
-export const dashboardData: DashboardData = {
+export type DashboardFixture = Omit<
+  DashboardData,
+  "getTransactions" | "getTransactionsSummary"
+> & {
+  getTransactions: Transaction[]
+  getTransactionsSummary?: DashboardData["getTransactionsSummary"]
+}
+
+export const dashboardData: DashboardFixture = {
+  getTransactionsSummary: {
+    balance: 12847.32,
+    monthlyIncome: 4590.25,
+    monthlyExpense: 346.3,
+  },
   getCategories: [
     {
       id: "food",
@@ -133,15 +146,18 @@ dashboardData.getTransactions = [
   ),
 ]
 
-export function dashboardResponse(data: DashboardData) {
+export function dashboardResponse(data: DashboardFixture) {
   return {
     ...data,
+    getTransactionsSummary: data.getTransactionsSummary ?? {
+      balance: 0,
+      monthlyIncome: 0,
+      monthlyExpense: 0,
+    },
     getTransactions: {
-      items: data.getTransactions,
-      page: 1,
-      pageSize: 100,
-      totalCount: data.getTransactions.length,
-      totalPages: data.getTransactions.length ? 1 : 0,
+      items: [...data.getTransactions]
+        .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+        .slice(0, 5),
     },
   }
 }
