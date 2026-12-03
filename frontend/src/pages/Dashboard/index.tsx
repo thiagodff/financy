@@ -1,8 +1,7 @@
 import { useState } from "react"
-import { useQuery } from "@apollo/client/react"
 import { CircleArrowDown, CircleArrowUp, Wallet } from "lucide-react"
 import { LabelButton } from "@/components/label-button"
-import { GET_DASHBOARD } from "@/lib/graphql/queries/Dashboard"
+import { useDashboard } from "./use-dashboard"
 import { summarizeTransactions } from "@/lib/finance"
 import type { DashboardData } from "@/types/finance"
 import { SummaryCard } from "./components/SummaryCard"
@@ -11,9 +10,7 @@ import { CategoryOverview } from "./components/CategoryOverview"
 
 export function Dashboard() {
   const [today] = useState(() => new Date())
-  const { data, loading, error, refetch } = useQuery(GET_DASHBOARD, {
-    fetchPolicy: "network-only",
-  })
+  const { data, loading, error, refetch } = useDashboard()
 
   return (
     <main className="flex flex-col gap-6 py-12">

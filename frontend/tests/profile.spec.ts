@@ -68,7 +68,18 @@ test("profile matches dimensions and updates name, avatar and persisted session"
     const { operationName, variables } = route.request().postDataJSON()
     if (operationName === "Dashboard") {
       await route.fulfill({
-        json: { data: { getTransactions: [], getCategories: [] } },
+        json: {
+          data: {
+            getTransactions: {
+              items: [],
+              page: 1,
+              pageSize: 100,
+              totalCount: 0,
+              totalPages: 0,
+            },
+            getCategories: [],
+          },
+        },
       })
       return
     }

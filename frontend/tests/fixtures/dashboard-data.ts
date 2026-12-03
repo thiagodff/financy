@@ -132,3 +132,16 @@ dashboardData.getTransactions = [
     investmentCategory
   ),
 ]
+
+export function dashboardResponse(data: DashboardData) {
+  return {
+    ...data,
+    getTransactions: {
+      items: data.getTransactions,
+      page: 1,
+      pageSize: 100,
+      totalCount: data.getTransactions.length,
+      totalPages: data.getTransactions.length ? 1 : 0,
+    },
+  }
+}

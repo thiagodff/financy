@@ -24,5 +24,28 @@ export interface DashboardData {
 
 export interface CategoriesData {
   getCategories: Category[]
-  getTransactions: Pick<Transaction, "id">[]
+  getTransactions: Pick<TransactionsPage, "totalCount">
+}
+
+export interface TransactionsPage {
+  items: Transaction[]
+  page: number
+  pageSize: number
+  totalCount: number
+  totalPages: number
+}
+
+export interface TransactionFilter {
+  page: number
+  pageSize: number
+  search?: string
+  type?: Transaction["type"]
+  categoryId?: string
+  month?: number
+  year?: number
+}
+
+export interface DashboardPageData {
+  getTransactions: TransactionsPage
+  getCategories: Category[]
 }

@@ -72,7 +72,18 @@ for (const remember of [false, true]) {
     await page.route("**/graphql", async (route) => {
       if (route.request().postDataJSON().operationName === "Dashboard") {
         await route.fulfill({
-          json: { data: { getTransactions: [], getCategories: [] } },
+          json: {
+            data: {
+              getTransactions: {
+                items: [],
+                page: 1,
+                pageSize: 100,
+                totalCount: 0,
+                totalPages: 0,
+              },
+              getCategories: [],
+            },
+          },
         })
         return
       }
@@ -141,7 +152,18 @@ test("signup validates password length and submits RegisterInput", async ({
   await page.route("**/graphql", async (route) => {
     if (route.request().postDataJSON().operationName === "Dashboard") {
       await route.fulfill({
-        json: { data: { getTransactions: [], getCategories: [] } },
+        json: {
+          data: {
+            getTransactions: {
+              items: [],
+              page: 1,
+              pageSize: 100,
+              totalCount: 0,
+              totalPages: 0,
+            },
+            getCategories: [],
+          },
+        },
       })
       return
     }

@@ -113,7 +113,7 @@ test("empty categories have zero counts and no most-used category", async ({
 }) => {
   await mockCategories(page, {
     getCategories: [],
-    getTransactions: [{ id: "uncategorized" }],
+    getTransactions: { totalCount: 1 },
   })
   await page.goto("/categories")
   await expect(
@@ -144,7 +144,7 @@ test("missing descriptions and zero counts are handled without a false winner", 
         color: "unknown",
       },
     ],
-    getTransactions: [],
+    getTransactions: { totalCount: 0 },
   })
   await page.goto("/categories")
   await expect(
@@ -198,7 +198,16 @@ test("dashboard manage link opens categories and unauthenticated access redirect
         data:
           route.request().postDataJSON().operationName === "Categories"
             ? categoriesData
-            : { getCategories: [], getTransactions: [] },
+            : {
+                getCategories: [],
+                getTransactions: {
+                  items: [],
+                  page: 1,
+                  pageSize: 100,
+                  totalCount: 0,
+                  totalPages: 0,
+                },
+              },
       },
     })
   )

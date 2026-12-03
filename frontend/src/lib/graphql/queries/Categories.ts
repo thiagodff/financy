@@ -13,7 +13,7 @@ export const GET_CATEGORIES: TypedDocumentNode<CategoriesData> = gql`
       totalAmount
     }
     getTransactions {
-      id
+      totalCount
     }
   }
 `

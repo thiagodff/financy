@@ -53,7 +53,7 @@ export function CategoryStats({ data }: { data: CategoriesData }) {
       />
       <StatCard
         label="Total de transações"
-        value={data.getTransactions.length}
+        value={data.getTransactions.totalCount}
         icon={<ArrowDownUp className="size-6 text-purple-base" />}
       />
       <StatCard

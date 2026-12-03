@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { dashboardData } from "./fixtures/dashboard-data"
+import { dashboardData, dashboardResponse } from "./fixtures/dashboard-data"
 import {
   summarizeTransactions,
   formatTransactionDate,
@@ -38,7 +38,7 @@ async function mockDashboard(page: Page, data: DashboardData = dashboardData) {
     const request = route.request().postDataJSON()
     expect(request.operationName).toBe("Dashboard")
     expect(route.request().headers().authorization).toMatch(/^Bearer header\./)
-    await route.fulfill({ json: { data } })
+    await route.fulfill({ json: { data: dashboardResponse(data) } })
   })
 }
 
@@ -155,7 +155,7 @@ test("loading never masquerades as zero totals and failures can be retried", asy
   )
   await page.unroute("**/graphql")
   await page.route("**/graphql", (route) =>
-    route.fulfill({ json: { data: dashboardData } })
+    route.fulfill({ json: { data: dashboardResponse(dashboardData) } })
   )
   await page.getByRole("button", { name: "Tentar novamente" }).click()
   await expect(page.getByRole("region", { name: "Saldo total" })).toBeVisible()
@@ -258,4 +258,55 @@ test("summary uses cents, complete history and the correct UTC month and year", 
     summarizeTransactions(entries, new Date("2025-12-05T12:00:00Z"))
   ).toEqual({ balance: -0.7, income: 0.3, expense: 0 })
   expect(formatTransactionDate("2025-12-01T00:00:00Z")).toBe("01/12/25")
+})
+
+test("dashboard loads every server page and retries without showing an incomplete balance", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2025-12-05T12:00:00Z") })
+  await seedSession(page)
+  let failSecondPage = true
+  const firstPage = Array.from({ length: 100 }, (_, index) => ({
+    ...dashboardData.getTransactions[0],
+    id: `entry-${index}`,
+    amount: 1,
+    type: "income",
+    date: "2025-12-01T00:00:00.000Z",
+  }))
+  await page.route("**/graphql", async (route) => {
+    const pageNumber = route.request().postDataJSON().variables.page
+    if (pageNumber === 2 && failSecondPage) return route.abort()
+    await route.fulfill({
+      json: {
+        data: {
+          getCategories: [],
+          getTransactions: {
+            items:
+              pageNumber === 1
+                ? firstPage
+                : [{ ...firstPage[0], id: "last-entry", amount: 900 }],
+            page: pageNumber,
+            pageSize: 100,
+            totalCount: 101,
+            totalPages: 2,
+          },
+        },
+      },
+    })
+  })
+  await page.goto("/")
+  await expect(page.getByRole("alert")).toContainText(
+    "Não foi possível carregar o dashboard."
+  )
+  await expect(
+    page.getByRole("region", { name: "Saldo total", exact: true })
+  ).toHaveCount(0)
+  failSecondPage = false
+  await page.getByRole("button", { name: "Tentar novamente" }).click()
+  await expect(
+    page.getByRole("region", { name: "Saldo total", exact: true })
+  ).toContainText(/R\$\s1\.000,00/)
+  await expect(
+    page.getByRole("region", { name: "Receitas do mês", exact: true })
+  ).toContainText(/R\$\s1\.000,00/)
 })

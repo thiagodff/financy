@@ -86,7 +86,5 @@ export const categoriesData: CategoriesData = {
       7
     ),
   ].reverse(),
-  getTransactions: Array.from({ length: 27 }, (_, index) => ({
-    id: `transaction-${index}`,
-  })),
+  getTransactions: { totalCount: 27 },
 }
