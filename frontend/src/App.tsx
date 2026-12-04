@@ -8,27 +8,42 @@ import { Categories } from "@/pages/Categories"
 import { Transactions } from "@/pages/Transactions"
 import { Layout } from "@/components/Layout"
 import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
-import { useAuthStore } from "@/stores/auth"
+import { hasValidRefreshToken, useAuthStore } from "@/stores/auth"
+
+const REFRESH_BUFFER_MS = 60_000
 
 export default function App() {
   const session = useAuthStore((state) => state.session)
   const logout = useAuthStore((state) => state.logout)
+  const refreshSession = useAuthStore((state) => state.refreshSession)
 
   useEffect(() => {
     if (!session) return
-    const checkExpiration = () => {
-      if (session.expiresAt <= Date.now()) void logout()
+
+    const canRefresh = hasValidRefreshToken(session)
+    const targetTime = canRefresh
+      ? session.expiresAt - REFRESH_BUFFER_MS
+      : session.expiresAt
+
+    const handleSessionCheck = () => {
+      if (Date.now() < targetTime) return
+      if (hasValidRefreshToken(session)) {
+        void refreshSession()
+      } else {
+        void logout()
+      }
     }
+
     const timeout = window.setTimeout(
-      checkExpiration,
-      Math.max(0, session.expiresAt - Date.now())
+      handleSessionCheck,
+      Math.max(0, targetTime - Date.now())
     )
-    window.addEventListener("focus", checkExpiration)
+    window.addEventListener("focus", handleSessionCheck)
     return () => {
       clearTimeout(timeout)
-      window.removeEventListener("focus", checkExpiration)
+      window.removeEventListener("focus", handleSessionCheck)
     }
-  }, [session, logout])
+  }, [session, logout, refreshSession])
 
   return (
     <BrowserRouter>

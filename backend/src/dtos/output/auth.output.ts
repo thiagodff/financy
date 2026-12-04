@@ -24,3 +24,15 @@ export class LoginOutput {
   @Field(() => UserModel)
   user!: UserModel
 }
+
+@ObjectType()
+export class RefreshTokenOutput {
+  @Field(() => String)
+  token!: string
+
+  @Field(() => String)
+  refreshToken!: string
+
+  @Field(() => UserModel)
+  user!: UserModel
+}

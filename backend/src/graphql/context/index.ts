@@ -20,7 +20,9 @@ export const buildContext = async ({
     token = authHeader.split(' ')[1]
     try {
       const payload = verifyToken(token)
-      user = payload.id
+      if (payload.type !== "refresh") {
+        user = payload.id
+      }
     } catch {
       console.warn('Invalid token provided in Authorization header')
     }

@@ -7,19 +7,25 @@ import {
 
 import { apolloClient } from "@/lib/graphql/apollo"
 import { LOGIN } from "@/lib/graphql/mutations/Login"
+import { REFRESH_TOKEN } from "@/lib/graphql/mutations/RefreshToken"
 import { REGISTER } from "@/lib/graphql/mutations/Register"
 import type { AuthPayload, LoginInput, RegisterInput, User } from "@/types/auth"
 
-type Session = AuthPayload & { rememberMe: boolean; expiresAt: number }
+export type Session = AuthPayload & {
+  rememberMe: boolean
+  expiresAt: number
+  refreshExpiresAt: number | null
+}
+
 interface AuthState {
   session: Session | null
   login: (data: LoginInput, rememberMe?: boolean) => Promise<void>
   signup: (data: RegisterInput) => Promise<void>
+  refreshSession: () => Promise<string | null>
   setUser: (user: User) => void
   logout: () => Promise<void>
 }
 
-// Keep unremembered sessions in this tab; never persist form fields/passwords.
 const storage: StateStorage = {
   getItem: (name) => sessionStorage.getItem(name) ?? localStorage.getItem(name),
   setItem: (name, value) => {
@@ -35,19 +41,79 @@ const storage: StateStorage = {
   },
 }
 
-function createSession(payload: AuthPayload, rememberMe: boolean): Session {
-  const { exp } = JSON.parse(
-    atob(payload.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+function parseTokenExp(token: string | undefined | null): number | null {
+  if (!token) return null
+  const payload = token.split(".")[1]
+  if (!payload) return null
+  try {
+    const { exp } = JSON.parse(
+      atob(payload.replace(/-/g, "+").replace(/_/g, "/"))
+    )
+    return typeof exp === "number" ? exp * 1000 : null
+  } catch {
+    return null
+  }
+}
+
+export function hasValidRefreshToken(
+  session: Session | null | undefined,
+  now = Date.now()
+): boolean {
+  return Boolean(
+    session?.refreshToken &&
+      session.refreshExpiresAt !== null &&
+      session.refreshExpiresAt > now
   )
-  if (typeof exp !== "number" || exp * 1000 <= Date.now()) {
+}
+
+function createSession(payload: AuthPayload, rememberMe: boolean): Session {
+  const expiresAt = parseTokenExp(payload.token)
+  if (expiresAt === null || expiresAt <= Date.now()) {
     throw new Error("Invalid session")
   }
-  return { ...payload, rememberMe, expiresAt: exp * 1000 }
+  return {
+    ...payload,
+    rememberMe,
+    expiresAt,
+    refreshExpiresAt: parseTokenExp(payload.refreshToken),
+  }
 }
+
+function hydrateSession(
+  persisted: Partial<Session> | null | undefined
+): Session | null {
+  if (!persisted?.token || !persisted.user || typeof persisted.expiresAt !== "number") {
+    return null
+  }
+
+  const refreshExpiresAt =
+    typeof persisted.refreshExpiresAt === "number"
+      ? persisted.refreshExpiresAt
+      : parseTokenExp(persisted.refreshToken)
+
+  const session: Session = {
+    user: persisted.user,
+    token: persisted.token,
+    refreshToken: persisted.refreshToken ?? "",
+    rememberMe: Boolean(persisted.rememberMe),
+    expiresAt: persisted.expiresAt,
+    refreshExpiresAt,
+  }
+
+  const now = Date.now()
+  if (session.expiresAt > now || hasValidRefreshToken(session, now)) {
+    return session
+  }
+
+  return null
+}
+
+let refreshPromise: Promise<string | null> | null = null
+let sessionVersion = 0
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       session: null,
       setUser: (user) =>
         set((state) =>
@@ -60,8 +126,11 @@ export const useAuthStore = create<AuthState>()(
           mutation: LOGIN,
           variables: { data: input },
           fetchPolicy: "no-cache",
+          context: { skipAuthRefresh: true },
         })
         if (!data?.login) throw new Error("Missing session")
+        sessionVersion++
+        refreshPromise = null
         set({ session: createSession(data.login, rememberMe) })
       },
       signup: async (input) => {
@@ -69,11 +138,55 @@ export const useAuthStore = create<AuthState>()(
           mutation: REGISTER,
           variables: { data: input },
           fetchPolicy: "no-cache",
+          context: { skipAuthRefresh: true },
         })
         if (!data?.register) throw new Error("Missing session")
+        sessionVersion++
+        refreshPromise = null
         set({ session: createSession(data.register, false) })
       },
+      refreshSession: async () => {
+        if (refreshPromise) return refreshPromise
+
+        const currentSession = get().session
+        if (!hasValidRefreshToken(currentSession) || !currentSession) {
+          await get().logout()
+          return null
+        }
+
+        const version = sessionVersion
+        const { refreshToken, rememberMe } = currentSession
+
+        refreshPromise = (async () => {
+          try {
+            const { data } = await apolloClient.mutate({
+              mutation: REFRESH_TOKEN,
+              variables: { data: { refreshToken } },
+              fetchPolicy: "no-cache",
+              context: { skipAuthRefresh: true },
+            })
+
+            if (version !== sessionVersion) return null
+            if (!data?.refreshToken) throw new Error("Missing session")
+
+            const nextSession = createSession(data.refreshToken, rememberMe)
+            set({ session: nextSession })
+            return nextSession.token
+          } catch {
+            if (version === sessionVersion) {
+              await get().logout()
+            }
+            return null
+          } finally {
+            refreshPromise = null
+          }
+        })()
+
+        return refreshPromise
+      },
       logout: async () => {
+        sessionVersion++
+        refreshPromise = null
         set({ session: null })
         storage.removeItem("financy-auth")
         await apolloClient.clearStore()
@@ -84,14 +197,11 @@ export const useAuthStore = create<AuthState>()(
       storage: createJSONStorage(() => storage),
       partialize: ({ session }) => ({ session }),
       merge: (persisted, current) => {
-        const session = (persisted as { session?: Session } | undefined)
+        const session = (persisted as { session?: Partial<Session> } | undefined)
           ?.session
         return {
           ...current,
-          session:
-            session?.token && session.user && session.expiresAt > Date.now()
-              ? session
-              : null,
+          session: hydrateSession(session),
         }
       },
     }
