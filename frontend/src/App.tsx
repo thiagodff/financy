@@ -7,7 +7,11 @@ import { Dashboard } from "@/pages/Dashboard"
 import { Categories } from "@/pages/Categories"
 import { Transactions } from "@/pages/Transactions"
 import { Layout } from "@/components/Layout"
-import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
+import {
+  ProtectedRoute,
+  PublicRoute,
+  RootRoute,
+} from "@/components/protected-route"
 import { hasValidRefreshToken, useAuthStore } from "@/stores/auth"
 
 const REFRESH_BUFFER_MS = 60_000
@@ -48,22 +52,21 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<RootRoute />}>
+          <Route index element={<Dashboard />} />
+        </Route>
         <Route element={<PublicRoute />}>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
-            <Route path="/" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/categories" element={<Categories />} />
             <Route path="/transactions" element={<Transactions />} />
           </Route>
         </Route>
-        <Route
-          path="*"
-          element={<Navigate to={session ? "/" : "/login"} replace />}
-        />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )

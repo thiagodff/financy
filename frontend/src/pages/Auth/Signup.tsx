@@ -81,7 +81,7 @@ export function Signup() {
         </LabelButton>
         <AuthAlternative
           prompt="Já tem uma conta?"
-          to="/login"
+          to="/"
           label="Fazer login"
           icon={LogIn}
         />
