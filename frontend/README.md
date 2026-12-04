@@ -15,9 +15,10 @@ cp .env.example .env
 npm run dev
 ```
 
-Com o backend rodando na porta 4000, deixe `VITE_BACKEND_URL` vazia:
-o Vite encaminha `/graphql` para `http://localhost:4000` durante o desenvolvimento.
-Para outro servidor, preencha a variável com a URL completa do endpoint GraphQL.
+Com o backend rodando na porta 4000, o `.env.example` aponta
+`VITE_BACKEND_URL` para `http://localhost:4000/graphql` (também aceita apenas a
+origem, como `http://localhost:4000`). Se deixada vazia em desenvolvimento,
+o Vite encaminha `/graphql` para `http://localhost:4000`.
 Em produção, configure a variável no build ou encaminhe `/graphql` no servidor de hospedagem.
 
 ## Estrutura
@@ -48,9 +49,9 @@ Não há Theme Provider.
 
 ## Autenticação
 
-- `/login`: e-mail, senha, mostrar/ocultar senha e “Lembrar-me”.
+- `/` (deslogado) e `/login`: e-mail, senha, mostrar/ocultar senha e “Lembrar-me”.
 - `/signup`: nome completo, e-mail e senha com no mínimo 8 caracteres.
-- `/`: Dashboard com resumo financeiro, transações recentes e categorias.
+- `/` (logado): Dashboard com resumo financeiro, transações recentes e categorias.
 - `/profile`: exige sessão; consulta os dados, altera o nome e permite sair da conta.
 - `/categories`: exige sessão; indicadores e listagem das categorias.
 - `/transactions`: exige sessão; filtros, listagem paginada e exclusão de transações.
@@ -59,9 +60,10 @@ As rotas privadas compartilham `ProtectedRoute` e `Layout`, com um `Header`
 de 69px. O Header ocupa toda a largura da tela. O conteúdo das páginas é
 centralizado e limitado a 1184px, com margens laterais mínimas de 48px no
 desktop e 16px no mobile, definidas no `Layout` compartilhado.
-Acesso sem sessão redireciona para `/login`, preservando o destino
+Acesso sem sessão redireciona para `/` (exibindo o login), preservando o destino
 para o retorno após autenticação. Respostas `Unauthorized`, `UNAUTHENTICATED`
-e HTTP 401 encerram a sessão e redirecionam para o login.
+e HTTP 401 tentam renovar a sessão via `refreshToken` antes de encerrá-la e
+retornar ao login.
 
 O perfil usa `getUser` e `updateUser` do backend. O nome salvo é sincronizado
 com a store persistida, o cache GraphQL e as iniciais dos avatares. O e-mail
@@ -165,17 +167,15 @@ segue o frontend de referência em `tech-developer/expansao-de-habilidades/graph
 mutations em `lib/graphql/mutations`, ações na store e telas em `pages/Auth`.
 Os formulários usam os componentes do Style Guide já existentes.
 
-`login` e `register` usam os inputs de `backend/schema.graphql`. O Apollo envia
-o **token de acesso** em `Authorization: Bearer ...`, separadamente do refresh token.
-Sem “Lembrar-me”, a sessão fica no `sessionStorage`; com a opção marcada,
-fica no `localStorage`. Senhas não são persistidas. Sair remove a sessão e limpa
-o cache do Apollo. Sessões expiradas retornam ao login.
-
-O backend emite acesso de 15 minutos e refresh token de 1 dia, mas ainda não
-oferece uma mutation de renovação. Por isso, “Lembrar-me” preserva a sessão entre
-aberturas do navegador apenas enquanto o token de acesso estiver válido.
-“Recuperar senha” informa a indisponibilidade, pois o backend ainda não expõe
-essa operação. Os erros conhecidos de autenticação são apresentados em português.
+`login`, `register` e `refreshToken` usam os inputs de `backend/schema.graphql`.
+O Apollo envia o **token de acesso** em `Authorization: Bearer ...`, separadamente
+do refresh token. Sem “Lembrar-me”, a sessão fica no `sessionStorage`; com a opção
+marcada, fica no `localStorage`. Senhas não são persistidas. Sair remove a sessão
+e limpa o cache do Apollo. O backend emite acesso de 15 minutos e refresh token de
+1 dia; o frontend renova a sessão silenciosamente antes do vencimento e em retries
+de requisições não autorizadas. “Recuperar senha” informa a indisponibilidade, pois
+o backend ainda não expõe essa operação. Os erros conhecidos de autenticação são
+apresentados em português.
 
 ## Estilos e assets
 
