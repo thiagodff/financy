@@ -1,9 +1,15 @@
 import { prisma } from "../../prisma/prisma";
 import { UpdateUserInput } from "../dtos/input/user.input";
-import { notFoundError } from "../utils/graphql-errors";
+import { badUserInputError, notFoundError } from "../utils/graphql-errors";
 
 export class UserService {
   async updateUser(id: string, data: UpdateUserInput) {
+    const name = data.name !== undefined ? data.name.trim() : undefined
+
+    if (name !== undefined && !name) {
+      throw badUserInputError("Name is required")
+    }
+
     const user = await prisma.user.findUnique({
       where: {
         id
@@ -19,7 +25,7 @@ export class UserService {
         id: user.id
       },
       data: {
-        name: data.name
+        name
       }
     })
   }

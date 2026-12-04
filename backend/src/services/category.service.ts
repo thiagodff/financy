@@ -1,15 +1,31 @@
 import { prisma } from "../../prisma/prisma"
 import { CreateCategoryInput, UpdateCategoryInput } from "../dtos/input/category.input"
-import { notFoundError } from "../utils/graphql-errors"
+import { badUserInputError, notFoundError } from "../utils/graphql-errors"
 
 export class CategoryService {
   async createCategory(data: CreateCategoryInput, userId: string) {
+    const title = data.title.trim()
+    const icon = data.icon.trim()
+    const color = data.color.trim()
+
+    if (!title) {
+      throw badUserInputError("Title is required")
+    }
+
+    if (!icon) {
+      throw badUserInputError("Icon is required")
+    }
+
+    if (!color) {
+      throw badUserInputError("Color is required")
+    }
+
     return prisma.category.create({
       data: {
-        title: data.title,
-        description: data.description,
-        icon: data.icon,
-        color: data.color,
+        title,
+        description: data.description?.trim(),
+        icon,
+        color,
         userId,
       },
     })
@@ -38,6 +54,22 @@ export class CategoryService {
   }
 
   async updateCategory(id: string, data: UpdateCategoryInput, userId: string) {
+    const title = data.title !== undefined ? data.title.trim() : undefined
+    const icon = data.icon !== undefined ? data.icon.trim() : undefined
+    const color = data.color !== undefined ? data.color.trim() : undefined
+
+    if (title !== undefined && !title) {
+      throw badUserInputError("Title is required")
+    }
+
+    if (icon !== undefined && !icon) {
+      throw badUserInputError("Icon is required")
+    }
+
+    if (color !== undefined && !color) {
+      throw badUserInputError("Color is required")
+    }
+
     const category = await prisma.category.findFirst({
       where: {
         id,
@@ -54,10 +86,11 @@ export class CategoryService {
         id: category.id,
       },
       data: {
-        title: data.title,
-        description: data.description,
-        icon: data.icon,
-        color: data.color,
+        title,
+        description:
+          data.description !== undefined ? data.description.trim() : undefined,
+        icon,
+        color,
       },
     })
   }

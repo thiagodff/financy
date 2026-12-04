@@ -20,6 +20,12 @@ const MAX_PAGE_SIZE = 100
 
 export class TransactionService {
   async createTransaction(data: CreateTransactionInput, userId: string) {
+    const description = data.description.trim()
+
+    if (!description) {
+      throw badUserInputError("Description is required")
+    }
+
     if (data.amount <= 0) {
       throw badUserInputError("Amount must be greater than zero")
     }
@@ -39,7 +45,7 @@ export class TransactionService {
 
         return tx.transaction.create({
           data: {
-            description: data.description,
+            description,
             type: data.type,
             amount: data.amount,
             date: data.date,
@@ -155,6 +161,13 @@ export class TransactionService {
   }
 
   async updateTransaction(id: string, data: UpdateTransactionInput, userId: string) {
+    const description =
+      data.description !== undefined ? data.description.trim() : undefined
+
+    if (description !== undefined && !description) {
+      throw badUserInputError("Description is required")
+    }
+
     if (data.amount !== undefined && data.amount <= 0) {
       throw badUserInputError("Amount must be greater than zero")
     }
@@ -176,7 +189,7 @@ export class TransactionService {
         return tx.transaction.update({
           where: { id: transaction.id },
           data: {
-            description: data.description,
+            description,
             type: data.type,
             amount: data.amount,
             date: data.date,
