@@ -8,14 +8,18 @@ const user = {
   updatedAt: "2026-12-02T12:00:00.000Z",
 }
 
-function payload(seconds = 900) {
+function makeJwt(seconds: number) {
   const claims = Buffer.from(
     JSON.stringify({ exp: Math.floor(Date.now() / 1000) + seconds })
   ).toString("base64url")
+  return `header.${claims}.signature`
+}
+
+function payload(seconds = 900, refreshToken = "refresh-token") {
   return {
     user,
-    token: `header.${claims}.signature`,
-    refreshToken: "refresh-token",
+    token: makeJwt(seconds),
+    refreshToken,
   }
 }
 
@@ -212,7 +216,16 @@ test("login handles backend and network errors and prevents duplicate submission
   await page.route("**/graphql", async (route) => {
     requests++
     await pending
-    await route.fulfill({ json: { errors: [{ message: "Invalid password" }] } })
+    await route.fulfill({
+      json: {
+        errors: [
+          {
+            message: "Invalid credentials",
+            extensions: { code: "UNAUTHENTICATED" },
+          },
+        ],
+      },
+    })
   })
   await page.goto("/login")
   await fillLogin(page)
@@ -236,7 +249,16 @@ test("duplicate email is translated and does not create a session", async ({
   page,
 }) => {
   await page.route("**/graphql", (route) =>
-    route.fulfill({ json: { errors: [{ message: "User already exists" }] } })
+    route.fulfill({
+      json: {
+        errors: [
+          {
+            message: "User already exists",
+            extensions: { code: "CONFLICT" },
+          },
+        ],
+      },
+    })
   )
   await page.goto("/signup")
   await page.getByLabel("Nome completo").fill(user.name)
@@ -269,6 +291,165 @@ test("expired persisted session returns to login", async ({ page }) => {
   )
   await page.goto("/")
   await expect(page).toHaveURL(/\/login$/)
+})
+
+test("expired access token refreshes automatically when refresh token is valid", async ({
+  page,
+}) => {
+  const initialRefreshToken = makeJwt(86400)
+  const refreshed = payload(900, makeJwt(86400))
+  let refreshCalls = 0
+  let dashboardAuthHeader = ""
+
+  await page.route("**/graphql", async (route) => {
+    const request = route.request().postDataJSON()
+    if (request.operationName === "RefreshToken") {
+      refreshCalls++
+      expect(request.variables).toEqual({
+        data: { refreshToken: initialRefreshToken },
+      })
+      await route.fulfill({ json: { data: { refreshToken: refreshed } } })
+      return
+    }
+    if (request.operationName === "Dashboard") {
+      dashboardAuthHeader = route.request().headers().authorization ?? ""
+      await route.fulfill({
+        json: {
+          data: {
+            getTransactions: {
+              items: [],
+              page: 1,
+              pageSize: 5,
+              totalCount: 0,
+              totalPages: 0,
+            },
+            getCategories: [],
+            getTransactionsSummary: {
+              balance: 0,
+              monthlyIncome: 0,
+              monthlyExpense: 0,
+            },
+          },
+        },
+      })
+      return
+    }
+    await route.abort()
+  })
+
+  await page.goto("/login")
+  await page.evaluate(
+    (auth) =>
+      localStorage.setItem(
+        "financy-auth",
+        JSON.stringify({
+          state: {
+            session: {
+              ...auth,
+              expiresAt: Date.now() - 1000,
+              refreshExpiresAt: Date.now() + 86400 * 1000,
+              rememberMe: true,
+            },
+          },
+          version: 0,
+        })
+      ),
+    payload(-10, initialRefreshToken)
+  )
+
+  await page.goto("/")
+  await expect(page.getByText("Saldo total")).toBeVisible()
+  expect(refreshCalls).toBe(1)
+  expect(dashboardAuthHeader).toBe(`Bearer ${refreshed.token}`)
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("financy-auth")!)
+  )
+  expect(saved.state.session.token).toBe(refreshed.token)
+  expect(saved.state.session.rememberMe).toBe(true)
+})
+
+test("unauthenticated response refreshes token and retries failed query", async ({
+  page,
+}) => {
+  const initialRefreshToken = makeJwt(86400)
+  const initial = payload(900, initialRefreshToken)
+  const refreshed = payload(900, makeJwt(86400))
+  let dashboardCalls = 0
+  let refreshCalls = 0
+
+  await page.route("**/graphql", async (route) => {
+    const request = route.request().postDataJSON()
+    if (request.operationName === "RefreshToken") {
+      refreshCalls++
+      await route.fulfill({ json: { data: { refreshToken: refreshed } } })
+      return
+    }
+    if (request.operationName === "Dashboard") {
+      dashboardCalls++
+      if (dashboardCalls === 1) {
+        await route.fulfill({
+          json: {
+            errors: [
+              {
+                message: "Unauthorized",
+                extensions: { code: "UNAUTHENTICATED" },
+              },
+            ],
+          },
+        })
+        return
+      }
+      expect(route.request().headers().authorization).toBe(
+        `Bearer ${refreshed.token}`
+      )
+      await route.fulfill({
+        json: {
+          data: {
+            getTransactions: {
+              items: [],
+              page: 1,
+              pageSize: 5,
+              totalCount: 0,
+              totalPages: 0,
+            },
+            getCategories: [],
+            getTransactionsSummary: {
+              balance: 0,
+              monthlyIncome: 0,
+              monthlyExpense: 0,
+            },
+          },
+        },
+      })
+      return
+    }
+    await route.abort()
+  })
+
+  await page.goto("/login")
+  await page.evaluate(
+    (auth) =>
+      sessionStorage.setItem(
+        "financy-auth",
+        JSON.stringify({
+          state: {
+            session: {
+              ...auth,
+              expiresAt: Date.now() + 900 * 1000,
+              refreshExpiresAt: Date.now() + 86400 * 1000,
+              rememberMe: false,
+            },
+          },
+          version: 0,
+        })
+      ),
+    initial
+  )
+
+  await page.goto("/")
+  await expect(page.getByText("Saldo total")).toBeVisible()
+  expect(refreshCalls).toBe(1)
+  expect(dashboardCalls).toBe(2)
 })
 
 test("mobile auth fits the viewport with accessible controls", async ({
