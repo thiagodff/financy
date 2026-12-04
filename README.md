@@ -1,19 +1,19 @@
 # Financy
 
-Full-stack personal finance application structured as a monorepo, featuring a TypeScript/GraphQL/Prisma/SQLite API and a React/Vite/Apollo Client SPA.
+Full-stack personal finance manager built as a TypeScript monorepo, with a GraphQL API and a React SPA.
 
 ## Features
 
-- **Authentication & profile**: sign up, sign in with "Remember me", profile name editing, and automatic session renewal.
+- **Authentication & profile**: sign up, sign in with "Remember me", profile editing, and automatic session renewal.
 - **Dashboard**: total balance, monthly income/expenses, recent transactions, and category breakdown.
-- **Transactions**: transaction CRUD with debounced search, filters (type, category, period), and server-side pagination.
-- **Categories**: category CRUD with customizable icons/colors and usage indicators.
+- **Transactions**: CRUD with debounced search, filters (type, category, period), and server-side pagination.
+- **Categories**: CRUD with customizable icons/colors and usage indicators.
 
 ## Technical highlights
 
 - **Ledger-style balance consolidation**: total balance and monthly summaries are computed on demand via database aggregations over the transaction history, avoiding balance drift common with mutable balance columns.
-- **Idempotent transaction creation**: the client generates an `idempotencyKey` reused across retries of the same payload, enforced by a composite unique constraint `(userId, idempotencyKey)` to prevent duplicate entries.
-- **Atomic operations with `prisma.$transaction`**: idempotency checks, category ownership validation, and writes execute atomically, alongside consistent paginated reads and summary aggregations.
+- **Idempotent transaction creation**: the client generates an `idempotencyKey` reused across retries of the same payload, backed by a composite unique constraint `(userId, idempotencyKey)` to prevent duplicate entries.
+- **Atomic operations with `prisma.$transaction`**: ownership validation and writes execute atomically, alongside consistent paginated reads and summary aggregations.
 - **JWT sessions with refresh token rotation**: type-segregated tokens (15m `access` and 1d `refresh`), silent pre-expiry renewal, and transparent Apollo Client retry on `UNAUTHENTICATED` responses.
 - **Strict multi-user isolation**: `userId` ownership enforcement across all queries, mutations, and field resolvers, preserving transactions (`SetNull`) when a category is deleted.
 - **Figma Style Guide UI**: Tailwind CSS v4 color and typography tokens (Inter) with reusable components and accessible dialogs (Base UI `Dialog`).
@@ -25,17 +25,42 @@ Full-stack personal finance application structured as a monorepo, featuring a Ty
 | **Back-end** | TypeScript, Node.js, Express, Apollo Server, TypeGraphQL, Prisma, SQLite, JWT, bcryptjs |
 | **Front-end** | TypeScript, React, Vite, Apollo Client, React Router, Zustand, Tailwind CSS, Base UI / shadcn |
 
+## GraphQL API
+
+| Domain | Queries | Mutations |
+| --- | --- | --- |
+| **Auth** | — | `register`, `login`, `refreshToken` |
+| **User** | `getUser` | `updateUser` |
+| **Transactions** | `getTransactions`, `getTransaction`, `getTransactionsSummary` | `createTransaction`, `updateTransaction`, `deleteTransaction` |
+| **Categories** | `getCategories`, `getCategory` | `createCategory`, `updateCategory`, `deleteCategory` |
+
 ## Repository structure
 
 ```text
 financy/
-├── backend/    # GraphQL API, resolvers, services, Prisma schema & SQLite migrations
-└── frontend/   # React + Vite SPA, Apollo Client, pages & UI components
+├── backend/
+│   ├── prisma/              # Prisma schema, client setup & SQLite migrations
+│   └── src/
+│       ├── dtos/            # GraphQL input & output types
+│       ├── graphql/         # Request context & user decorator
+│       ├── middlewares/     # Authentication guard
+│       ├── models/          # TypeGraphQL object types
+│       ├── resolvers/       # Auth, User, Category & Transaction resolvers
+│       ├── services/        # Business logic & Prisma transactions
+│       └── utils/           # JWT, password hashing & GraphQL/Prisma error helpers
+└── frontend/
+    └── src/
+        ├── assets/          # Brand SVGs
+        ├── components/      # Reusable Style Guide components, modals & UI primitives
+        ├── lib/graphql/     # Apollo Client, queries & mutations
+        ├── pages/           # Auth, Dashboard, Transactions, Categories & Profile
+        ├── stores/          # Persisted Zustand auth session store
+        └── types/           # Shared TypeScript domain contracts
 ```
 
 ## Running locally
 
-**Prerequisites:** Node.js 20+ (24 LTS recommended) and npm.
+**Prerequisites:** Node.js `20.19+` or `22.12+` (`24 LTS` recommended) and npm.
 
 ### 1. Back-end
 
