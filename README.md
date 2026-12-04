@@ -2,6 +2,8 @@
 
 Full-stack personal finance manager built as a TypeScript monorepo, with a GraphQL API and a React SPA.
 
+![Financy Dashboard](docs/dashboard.png)
+
 ## Features
 
 - **Authentication & profile**: sign up, sign in with "Remember me", profile editing, and automatic session renewal.
