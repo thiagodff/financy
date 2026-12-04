@@ -10,8 +10,20 @@ import { AuthResolver } from "./resolvers/auth.resolver"
 import { CategoryResolver } from "./resolvers/category.resolver"
 import { TransactionResolver } from "./resolvers/transaction.resolver"
 import { UserResolver } from "./resolvers/user.resolver"
+import { getJwtSecret } from "./utils/jwt"
+
+function getAllowedCorsOrigins(): string[] {
+  const configured = process.env.CORS_ORIGIN
+    ?.split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+
+  return configured?.length ? configured : ["http://localhost:5173"]
+}
 
 async function bootstrap() {
+  getJwtSecret()
+
   const app = express()
 
   const schema = await buildSchema({
@@ -27,7 +39,11 @@ async function bootstrap() {
 
   await server.start()
 
-  app.use(cors())
+  app.use(
+    cors({
+      origin: getAllowedCorsOrigins(),
+    })
+  )
 
   app.use(
     '/graphql',
