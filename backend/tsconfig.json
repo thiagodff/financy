@@ -7,11 +7,12 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "noEmitOnError": true,
+    "skipLibCheck": true,
     "esModuleInterop": true,
     "types": ["node"],
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
+    "emitDecoratorMetadata": true
   },
   "include": ["src/**/*.ts", "prisma/**/*.ts"],
-  "exclude": ["node_modules", "dist"],
+  "exclude": ["node_modules", "dist"]
 }
