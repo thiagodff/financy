@@ -61,8 +61,8 @@ export function hasValidRefreshToken(
 ): boolean {
   return Boolean(
     session?.refreshToken &&
-      session.refreshExpiresAt !== null &&
-      session.refreshExpiresAt > now
+    session.refreshExpiresAt !== null &&
+    session.refreshExpiresAt > now
   )
 }
 
@@ -82,7 +82,11 @@ function createSession(payload: AuthPayload, rememberMe: boolean): Session {
 function hydrateSession(
   persisted: Partial<Session> | null | undefined
 ): Session | null {
-  if (!persisted?.token || !persisted.user || typeof persisted.expiresAt !== "number") {
+  if (
+    !persisted?.token ||
+    !persisted.user ||
+    typeof persisted.expiresAt !== "number"
+  ) {
     return null
   }
 
@@ -197,8 +201,9 @@ export const useAuthStore = create<AuthState>()(
       storage: createJSONStorage(() => storage),
       partialize: ({ session }) => ({ session }),
       merge: (persisted, current) => {
-        const session = (persisted as { session?: Partial<Session> } | undefined)
-          ?.session
+        const session = (
+          persisted as { session?: Partial<Session> } | undefined
+        )?.session
         return {
           ...current,
           session: hydrateSession(session),

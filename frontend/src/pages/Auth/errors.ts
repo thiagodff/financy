@@ -4,10 +4,7 @@ export function authErrorMessage(error: unknown): string {
   if (CombinedGraphQLErrors.is(error)) {
     const codes = error.errors.map(({ extensions }) => extensions?.code)
     const messages = error.errors.map(({ message }) => message)
-    if (
-      codes.includes("CONFLICT") ||
-      messages.includes("User already exists")
-    )
+    if (codes.includes("CONFLICT") || messages.includes("User already exists"))
       return "Já existe uma conta com este e-mail. Faça login para continuar."
     if (
       codes.includes("UNAUTHENTICATED") ||
