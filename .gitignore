@@ -8,6 +8,16 @@ build/
 *.tsbuildinfo
 coverage/
 
+# Arquivos gerados e banco local do backend
+/backend/src/generated/prisma/
+/backend/schema.graphql
+/backend/.agents
+/backend/skills-lock.json
+/backend/dev.db
+/backend/dev.db-journal
+/backend/dev.db-shm
+/backend/dev.db-wal
+
 # Variáveis de ambiente locais; exemplos podem ser versionados
 .env
 .env.*
