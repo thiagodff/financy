@@ -5,6 +5,21 @@ import { CombinedGraphQLErrors, ServerError } from "@apollo/client/errors"
 import { from, switchMap, throwError } from "rxjs"
 import { hasValidRefreshToken, useAuthStore } from "@/stores/auth"
 
+function resolveGraphqlUri(rawUrl: string | undefined): string {
+  const trimmed = rawUrl?.trim()
+  if (!trimmed) return "/graphql"
+
+  try {
+    const url = new URL(trimmed)
+    if (url.pathname === "/" || url.pathname === "") {
+      url.pathname = "/graphql"
+    }
+    return url.toString()
+  } catch {
+    return trimmed
+  }
+}
+
 const authLink = new SetContextLink(async (previousContext) => {
   if (previousContext.skipAuthRefresh) {
     return {
@@ -17,8 +32,7 @@ const authLink = new SetContextLink(async (previousContext) => {
 
   const state = useAuthStore.getState()
   const session = state.session
-  let token =
-    session && session.expiresAt > Date.now() ? session.token : null
+  let token = session && session.expiresAt > Date.now() ? session.token : null
 
   if (!token && hasValidRefreshToken(session)) {
     token = await state.refreshSession()
@@ -79,7 +93,7 @@ const errorLink = new ErrorLink(({ error, operation, forward }) => {
 export const apolloClient = new ApolloClient({
   link: errorLink.concat(authLink).concat(
     new HttpLink({
-      uri: import.meta.env.VITE_BACKEND_URL || "/graphql",
+      uri: resolveGraphqlUri(import.meta.env.VITE_BACKEND_URL),
     })
   ),
   cache: new InMemoryCache(),
