@@ -1,5 +1,6 @@
 import { prisma } from "../../prisma/prisma"
 import { CreateCategoryInput, UpdateCategoryInput } from "../dtos/input/category.input"
+import { notFoundError } from "../utils/graphql-errors"
 
 export class CategoryService {
   async createCategory(data: CreateCategoryInput, userId: string) {
@@ -23,7 +24,7 @@ export class CategoryService {
     })
 
     if (!category) {
-      throw new Error("Category not found")
+      throw notFoundError("Category not found")
     }
 
     return category
@@ -45,7 +46,7 @@ export class CategoryService {
     })
 
     if (!category) {
-      throw new Error("Category not found")
+      throw notFoundError("Category not found")
     }
 
     return prisma.category.update({
@@ -70,7 +71,7 @@ export class CategoryService {
     })
 
     if (!category) {
-      throw new Error("Category not found")
+      throw notFoundError("Category not found")
     }
 
     await prisma.category.delete({

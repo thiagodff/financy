@@ -1,5 +1,6 @@
 import { prisma } from "../../prisma/prisma";
 import { UpdateUserInput } from "../dtos/input/user.input";
+import { notFoundError } from "../utils/graphql-errors";
 
 export class UserService {
   async updateUser(id: string, data: UpdateUserInput) {
@@ -10,7 +11,7 @@ export class UserService {
     })
 
     if (!user) {
-      throw new Error("User not found")
+      throw notFoundError("User not found")
     }
 
     return prisma.user.update({
@@ -31,7 +32,7 @@ export class UserService {
     })
 
     if (!user) {
-      throw new Error("User not found")
+      throw notFoundError("User not found")
     }
 
     return user

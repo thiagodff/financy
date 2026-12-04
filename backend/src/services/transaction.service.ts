@@ -5,6 +5,7 @@ import {
   UpdateTransactionInput,
 } from "../dtos/input/transaction.input"
 import { Prisma } from "../generated/prisma/client"
+import { badUserInputError, notFoundError } from "../utils/graphql-errors"
 import {
   isForeignKeyError,
   isRecordNotFoundError,
@@ -20,7 +21,7 @@ const MAX_PAGE_SIZE = 100
 export class TransactionService {
   async createTransaction(data: CreateTransactionInput, userId: string) {
     if (data.amount <= 0) {
-      throw new Error("Amount must be greater than zero")
+      throw badUserInputError("Amount must be greater than zero")
     }
 
     const idempotencyKey = data.idempotencyKey?.trim() || undefined
@@ -55,7 +56,7 @@ export class TransactionService {
       }
 
       if (isForeignKeyError(error)) {
-        throw new Error("Category not found")
+        throw notFoundError("Category not found")
       }
 
       throw error
@@ -71,7 +72,7 @@ export class TransactionService {
     })
 
     if (!transaction) {
-      throw new Error("Transaction not found")
+      throw notFoundError("Transaction not found")
     }
 
     return transaction
@@ -82,11 +83,11 @@ export class TransactionService {
     const pageSize = filter?.pageSize ?? DEFAULT_PAGE_SIZE
 
     if (page < 1) {
-      throw new Error("Page must be greater than or equal to 1")
+      throw badUserInputError("Page must be greater than or equal to 1")
     }
 
     if (pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
-      throw new Error(`Page size must be between 1 and ${MAX_PAGE_SIZE}`)
+      throw badUserInputError(`Page size must be between 1 and ${MAX_PAGE_SIZE}`)
     }
 
     const where: Prisma.TransactionWhereInput = {
@@ -155,7 +156,7 @@ export class TransactionService {
 
   async updateTransaction(id: string, data: UpdateTransactionInput, userId: string) {
     if (data.amount !== undefined && data.amount <= 0) {
-      throw new Error("Amount must be greater than zero")
+      throw badUserInputError("Amount must be greater than zero")
     }
 
     try {
@@ -165,7 +166,7 @@ export class TransactionService {
         })
 
         if (!transaction) {
-          throw new Error("Transaction not found")
+          throw notFoundError("Transaction not found")
         }
 
         if (data.categoryId) {
@@ -185,11 +186,11 @@ export class TransactionService {
       })
     } catch (error) {
       if (isForeignKeyError(error)) {
-        throw new Error("Category not found")
+        throw notFoundError("Category not found")
       }
 
       if (isRecordNotFoundError(error)) {
-        throw new Error("Transaction not found")
+        throw notFoundError("Transaction not found")
       }
 
       throw error
@@ -202,7 +203,7 @@ export class TransactionService {
     })
 
     if (count === 0) {
-      throw new Error("Transaction not found")
+      throw notFoundError("Transaction not found")
     }
 
     return true
@@ -252,7 +253,7 @@ export class TransactionService {
     })
 
     if (!category) {
-      throw new Error("Category not found")
+      throw notFoundError("Category not found")
     }
   }
 
@@ -267,7 +268,7 @@ export class TransactionService {
     }
 
     if (month < 1 || month > 12) {
-      throw new Error("Invalid month")
+      throw badUserInputError("Invalid month")
     }
 
     return {

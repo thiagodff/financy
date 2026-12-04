@@ -2,6 +2,7 @@ import { createParameterDecorator, ResolverData } from "type-graphql"
 import { GraphqlContext } from "../context"
 import { User } from "../../generated/prisma/client"
 import { prisma } from "../../../prisma/prisma"
+import { unauthenticatedError } from "../../utils/graphql-errors"
 
 export const GqlUser = () => {
   return createParameterDecorator(async ({
@@ -18,7 +19,7 @@ export const GqlUser = () => {
     })
 
     if (!user) {
-      throw new Error("Unauthorized")
+      throw unauthenticatedError()
     }
 
     return user
